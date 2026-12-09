@@ -1,99 +1,91 @@
 import { useState } from "react";
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
+  Alert,
+  Box,
   Button,
-  Typography,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Divider,
   IconButton,
   InputAdornment,
-  Divider,
-  Box,
-  Alert,
+  TextField,
+  Typography,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
-import { useAuth } from "../context/AuthContext";
+import { apiClient } from "../api/apiClient.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function AuthDialog({ open, mode, onClose, onSwitchMode }) {
   const { login } = useAuth();
-  // ...existing state...
+  const isSignup = mode === "signup";
+  const [showPassword, setShowPassword] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleChange = (event) => {
+    setForm({ ...form, [event.target.name]: event.target.value });
+    setError("");
+    setFieldErrors({ ...fieldErrors, [event.target.name]: "" });
+  };
+  const handleClose = () => {
+    setForm({ name: "", email: "", password: "" });
+    setError("");
+    setFieldErrors({});
+    setShowPassword(false);
+    onClose();
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (!form.email || !form.password || (isSignup && !form.name)) {
       setError("Please fill in all fields.");
       return;
     }
-
     setIsSubmitting(true);
     setError("");
-
-    const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
-
+    setFieldErrors({});
     try {
-      const response = await fetch(
-        `${API}/auth/${isSignup ? "register" : "login"}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(
-            isSignup
-              ? { fullName: form.name, email: form.email, password: form.password }
-              : { email: form.email, password: form.password },
-          ),
-        },
+      const result = await apiClient.post(
+        `/auth/${isSignup ? "register" : "login"}`,
+        isSignup
+          ? { fullName: form.name, email: form.email, password: form.password }
+          : { email: form.email, password: form.password },
       );
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(result.message || "Authentication failed. Please try again.");
-      }
-
-      // Extract whatever backend sent
-      let returnedUser = result.data?.user ?? null;
-      let accessToken = result.data?.accessToken ?? null;
-
-      // If signup didn't return a token, auto-login to get one
+      let returnedUser = result.data?.user;
+      let accessToken = result.data?.accessToken;
       if (isSignup && !accessToken) {
-        const loginRes = await fetch(`${API}/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ email: form.email, password: form.password }),
+        const loginResult = await apiClient.post("/auth/login", {
+          email: form.email,
+          password: form.password,
         });
-        const loginResult = await loginRes.json().catch(() => ({}));
-        if (loginRes.ok) {
-          accessToken = loginResult.data?.accessToken ?? null;
-          returnedUser = loginResult.data?.user ?? returnedUser;
-        }
+        returnedUser = loginResult.data?.user || returnedUser;
+        accessToken = loginResult.data?.accessToken;
       }
-
-      // Fallbacks so UI always has something to show
-      const userData = {
-        fullName:
-          returnedUser?.fullName ||
-          form.name ||
-          form.email.split("@")[0], // last-resort fallback
-        email: returnedUser?.email || form.email,
-      };
-
-      login(userData, accessToken);
-      onClose();
+      if (!accessToken)
+        throw new Error("Authentication token was not returned by the server.");
+      login(
+        returnedUser || {
+          fullName: form.name || form.email.split("@")[0],
+          email: form.email,
+        },
+        accessToken,
+      );
+      handleClose();
     } catch (requestError) {
       setError(requestError.message || "Unable to connect to the server.");
+      const nextFieldErrors = {};
+      (requestError.errors || []).forEach(({ field, message }) => {
+        nextFieldErrors[field === "fullName" ? "name" : field] = message;
+      });
+      setFieldErrors(nextFieldErrors);
     } finally {
       setIsSubmitting(false);
     }
-
-    const handleClose = () => {
-    setForm({ name: "", email: "", password: "" });
-    setError("");
-    onClose();
   };
 
   return (
@@ -113,20 +105,17 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-
       <DialogContent>
         <Typography variant="body2" color="text.secondary" mb={2}>
           {isSignup
             ? "Join My Blog and start reading today."
             : "Log in to continue to My Blog."}
         </Typography>
-
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
           </Alert>
         )}
-
         <Box
           component="form"
           onSubmit={handleSubmit}
@@ -138,50 +127,55 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
               name="name"
               value={form.name}
               onChange={handleChange}
+              error={Boolean(fieldErrors.name)}
+              helperText={fieldErrors.name}
               fullWidth
               size="small"
               autoFocus
             />
           )}
-
           <TextField
             label="Email"
             name="email"
             type="email"
             value={form.email}
             onChange={handleChange}
+            error={Boolean(fieldErrors.email)}
+            helperText={fieldErrors.email}
             fullWidth
             size="small"
             autoFocus={!isSignup}
           />
-
           <TextField
             label="Password"
             name="password"
             type={showPassword ? "text" : "password"}
             value={form.password}
             onChange={handleChange}
+            error={Boolean(fieldErrors.password)}
+            helperText={fieldErrors.password}
             fullWidth
             size="small"
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    onClick={() => setShowPassword(!showPassword)}
-                    edge="end"
-                    size="small"
-                  >
-                    {showPassword ? (
-                      <VisibilityOff fontSize="small" />
-                    ) : (
-                      <Visibility fontSize="small" />
-                    )}
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      size="small"
+                    >
+                      {showPassword ? (
+                        <VisibilityOff fontSize="small" />
+                      ) : (
+                        <Visibility fontSize="small" />
+                      )}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
             }}
           />
-
           <Button
             type="submit"
             variant="contained"
@@ -192,17 +186,19 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
             {isSubmitting ? "Please wait…" : isSignup ? "Sign up" : "Log in"}
           </Button>
         </Box>
-
         <Divider sx={{ my: 2 }}>
           <Typography variant="caption" color="text.secondary">
             OR
           </Typography>
         </Divider>
-
         <Typography variant="body2" align="center" color="text.secondary">
           {isSignup ? "Already have an account? " : "Don't have an account? "}
           <Button
-            onClick={() => onSwitchMode(isSignup ? "login" : "signup")}
+            onClick={() => {
+              setError("");
+              setFieldErrors({});
+              onSwitchMode(isSignup ? "login" : "signup");
+            }}
             size="small"
             sx={{ textTransform: "none", fontWeight: 600, p: 0, minWidth: 0 }}
           >
@@ -212,11 +208,6 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
       </DialogContent>
     </Dialog>
   );
-  };
-
-  
 }
-
-
 
 export { AuthDialog };

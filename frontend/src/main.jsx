@@ -1,33 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 import "./index.css";
 import App from "./App.jsx";
-import { Header } from "./components/Header.jsx";
-import { Footer } from "./components/Footer.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
-import { ThemeProvider, createTheme } from "@mui/material/styles";
-import CssBaseline from "@mui/material/CssBaseline";
 
 const theme = createTheme({
-  palette: {
-    primary: { main: "#2563EB" },
-    background: { default: "#F8F9FA" },
-  },
+  palette: { primary: { main: "#2563EB" }, background: { default: "#F8F9FA" } },
+  typography: { fontFamily: "Inter, system-ui, sans-serif" },
+  shape: { borderRadius: 10 },
 });
 
-createRoot(document.getElementById("root")).render(
-  <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <AuthProvider>
-        <div className="flex flex-col min-h-screen">
-          <Header />
-          <main className="flex-1">
-            <App />
-          </main>
-          <Footer />
-        </div>
-      </AuthProvider>
-    </ThemeProvider>
-  </StrictMode>,
-);
+createRoot(document.getElementById("root")).render(<StrictMode><ThemeProvider theme={theme}><CssBaseline /><AuthProvider><App /></AuthProvider></ThemeProvider></StrictMode>);

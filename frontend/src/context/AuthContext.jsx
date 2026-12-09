@@ -1,49 +1,45 @@
-import { createContext, useContext, useState } from "react";
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { apiClient } from "../api/apiClient.js";
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = "myblog.user";
+const USER_KEY = "my-blog-user";
 
 function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+    try { return JSON.parse(localStorage.getItem(USER_KEY)) || null; } catch { return null; }
   });
 
+  // Restore the module-scoped access token from the refresh cookie once per mount.
+  useEffect(() => {
+    if (!user) return;
+    apiClient.post("/auth/refresh")
+      .then((result) => apiClient.setToken(result.data?.accessToken))
+      .catch(() => {
+        apiClient.setToken(null);
+        localStorage.removeItem(USER_KEY);
+        setUser(null);
+      });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const login = (userData, accessToken) => {
-    if (accessToken) localStorage.setItem("accessToken", accessToken);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
+    apiClient.setToken(accessToken);
     setUser(userData);
+    localStorage.setItem(USER_KEY, JSON.stringify(userData));
   };
 
   const logout = async () => {
-    try {
-      await fetch(
-        `${import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1"}/auth/logout`,
-        { method: "POST", credentials: "include" },
-      );
-    } catch {
-      /* network error — still clear locally */
-    }
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem(STORAGE_KEY);
+    try { await apiClient.post("/auth/logout"); } catch { /* session may already be expired */ }
+    apiClient.setToken(null);
+    localStorage.removeItem(USER_KEY);
     setUser(null);
   };
 
-  return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  const value = useMemo(() => ({ user, login, logout, isAuthenticated: Boolean(user) }), [user]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within <AuthProvider>");
-  return ctx;
-}
+const useAuth = () => useContext(AuthContext);
 
 export { AuthProvider, useAuth };
