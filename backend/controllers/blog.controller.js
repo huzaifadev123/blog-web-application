@@ -1,103 +1,64 @@
-import { Blog } from "../models/blog.model.js";
 import mongoose from "mongoose";
+import { Blog } from "../models/blog.model.js";
+import { ApiError } from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
 
-export const createBlog = async (req, res) => {
-  try {
-    const { title, description, image } = req.body || {};
-    if (typeof title !== "string" || !title.trim()) {
-      return res.status(400).json({ message: "Title is required" });
-    }
-    if (typeof description !== "string" || !description.trim()) {
-      return res.status(400).json({ message: "Description is required" });
-    }
-    const blog = await Blog.create({
-      title: title.trim(),
-      description: description.trim(),
-      image: typeof image === "string" ? image : "",
-      author: req.user._id,
-    });
-    res.status(201).json({ success: true, blog });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+const getBlogId = (req) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw new ApiError(400, "Invalid blog id");
+  return req.params.id;
+};
+
+const findBlogOrThrow = async (id) => {
+  const blog = await Blog.findById(id);
+  if (!blog) throw new ApiError(404, "Blog not found");
+  return blog;
+};
+
+const assertCanManage = (blog, user, action) => {
+  if (user.role !== "owner" && blog.author.toString() !== user._id.toString()) {
+    throw new ApiError(403, `Not authorized to ${action} this blog`);
   }
 };
 
-export const getBlogs = async (req, res) => {
+export const createBlog = async (req, res, next) => {
   try {
-    if (req.user.role === "owner") {
-      const blogs = await Blog.find().populate("author", "fullName email").sort({ createdAt: -1 });
-      return res.json({ success: true, blogs });
-    }
-    const blogs = await Blog.find({
-      $or: [{ status: "Active" }, { author: req.user._id }],
-    }).populate("author", "fullName email").sort({ createdAt: -1 });
-    res.json({ success: true, blogs });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+    const blog = await Blog.create({ ...req.validated, author: req.user._id });
+    res.status(201).json(new ApiResponse(201, { blog }, "Blog created successfully"));
+  } catch (error) { next(error); }
 };
 
-export const updateBlog = async (req, res) => {
+export const getBlogs = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid blog id" });
-    }
-    const blog = await Blog.findById(req.params.id);
-    if (!blog) return res.status(404).json({ message: "Blog not found" });
-
-    if (req.user.role !== "owner" && blog.author.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: "Not authorized to edit this blog" });
-    }
-
-    const body = req.body || {};
-    const updates = {};
-    for (const field of ["title", "description", "image"]) {
-      if (Object.hasOwn(body, field)) updates[field] = body[field];
-    }
-    const updatedBlog = await Blog.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true,
-    });
-    res.json({ success: true, blog: updatedBlog });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+    const filter = req.user.role === "owner" ? {} : { $or: [{ status: "Active" }, { author: req.user._id }] };
+    const blogs = await Blog.find(filter).populate("author", "fullName email").sort({ createdAt: -1 });
+    res.json(new ApiResponse(200, { blogs }, "Blogs fetched successfully"));
+  } catch (error) { next(error); }
 };
 
-export const deleteBlog = async (req, res) => {
+export const updateBlog = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid blog id" });
-    }
-    const blog = await Blog.findById(req.params.id);
-    if (!blog) return res.status(404).json({ message: "Blog not found" });
+    const blog = await findBlogOrThrow(getBlogId(req));
+    assertCanManage(blog, req.user, "edit");
+    Object.assign(blog, req.validated);
+    await blog.save();
+    res.json(new ApiResponse(200, { blog }, "Blog updated successfully"));
+  } catch (error) { next(error); }
+};
 
-    if (req.user.role !== "owner" && blog.author.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: "Not authorized to delete this blog" });
-    }
-
+export const deleteBlog = async (req, res, next) => {
+  try {
+    const blog = await findBlogOrThrow(getBlogId(req));
+    assertCanManage(blog, req.user, "delete");
     await blog.deleteOne();
-    res.json({ success: true, message: "Blog removed" });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+    res.json(new ApiResponse(200, null, "Blog removed successfully"));
+  } catch (error) { next(error); }
 };
 
-export const updateBlogStatus = async (req, res) => {
+export const updateBlogStatus = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid blog id" });
-    }
-    const { status } = req.body || {};
-    if (!["New", "Inactive", "Active"].includes(status)) {
-      return res.status(400).json({ message: "Invalid status" });
-    }
-
-    const blog = await Blog.findByIdAndUpdate(req.params.id, { status }, { new: true });
-    if (!blog) return res.status(404).json({ message: "Blog not found" });
-
-    res.json({ success: true, message: `Blog status updated to ${status}`, blog });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+    const blog = await findBlogOrThrow(getBlogId(req));
+    blog.status = req.validated.status;
+    await blog.save();
+    res.json(new ApiResponse(200, { blog }, `Blog status updated to ${blog.status}`));
+  } catch (error) { next(error); }
 };

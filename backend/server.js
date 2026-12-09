@@ -6,6 +6,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import authRoutes from "./routes/auth.routes.js";
 import blogRoutes from "./routes/blog.routes.js";
+import { ApiError } from "./utils/ApiError.js";
+import { ApiResponse } from "./utils/ApiResponse.js";
 
 dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), ".env") });
 
@@ -41,26 +43,33 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "16kb" }));
 
-app.get("/health", (_req, res) => res.json({ success: true, status: "ok" }));
+app.get("/health", (_req, res) => res.json(new ApiResponse(200, { status: "ok" })));
 app.use("/api/auth", authRoutes);
 app.use("/api/blogs", blogRoutes); 
 
 app.use((req, res) => {
-  res.status(404).json({ message: "Route not found" });
+  const error = new ApiError(404, "Route not found");
+  res.status(404).json({ success: false, message: error.message, data: null, errors: [] });
 });
 
 app.use((error, _req, res, _next) => {
   console.error(error);
 
+  let status = error?.statusCode || (error.message === "Origin not allowed" ? 403 : 500);
+  let message = status === 500 ? "Internal server error" : error.message;
+  let errors = error?.errors || [];
+
   if (error?.name === "ValidationError") {
-    return res.status(400).json({ message: "Request validation failed" });
+    status = 400;
+    message = "Request validation failed";
   }
   if (error?.code === 11000) {
-    return res.status(409).json({ message: "Resource already exists" });
+    status = 409;
+    message = "Resource already exists";
   }
 
-  const status = error?.statusCode || (error.message === "Origin not allowed" ? 403 : 500);
-  res.status(status).json({ message: status === 500 ? "Internal server error" : error.message });
+  const response = new ApiError(status, message, errors);
+  res.status(status).json({ success: false, message: response.message, data: null, errors: response.errors });
 });
 
 mongoose.connect(mongoUri)
