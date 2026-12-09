@@ -1,4 +1,6 @@
-const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "");
+const baseUrl = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/$/, "");
 
 let accessToken = null;
 let refreshPromise = null;
@@ -16,23 +18,26 @@ const refreshAccessToken = async () => {
     refreshPromise = fetch(`${baseUrl}/auth/refresh`, {
       method: "POST",
       credentials: "include",
-    }).then(async (response) => {
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.data?.accessToken) {
-        throw structuredError(response, payload);
-      }
-      accessToken = payload.data.accessToken;
-      return accessToken;
-    }).finally(() => {
-      refreshPromise = null;
-    });
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.data?.accessToken) {
+          throw structuredError(response, payload);
+        }
+        accessToken = payload.data.accessToken;
+        return accessToken;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
   }
   return refreshPromise;
 };
 
 const request = async (path, options = {}, retry = true) => {
   const headers = new Headers(options.headers || {});
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (options.body !== undefined)
+    headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
 
   const response = await fetch(`${baseUrl}${path}`, {
@@ -61,5 +66,7 @@ export const apiClient = {
   post: (path, body) => request(path, { method: "POST", body }),
   put: (path, body) => request(path, { method: "PUT", body }),
   delete: (path) => request(path, { method: "DELETE" }),
-  setToken: (token) => { accessToken = token || null; },
+  setToken: (token) => {
+    accessToken = token || null;
+  },
 };

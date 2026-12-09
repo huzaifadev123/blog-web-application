@@ -85,7 +85,7 @@ function Blog() {
         </div>
       </article>)}
     </div> : <div className="text-center rounded-xl border border-gray-200 bg-white p-12"><p className="text-[#4B5563]">No blogs yet. Be the first to write one!</p>{isAuthenticated && <Button sx={{ mt: 2 }} variant="outlined" onClick={() => setFormOpen(true)}>Create a post</Button>}</div>}
-    <BlogFormDialog key={editing ? idOf(editing) : "new"} open={formOpen} blog={editing} onClose={() => setFormOpen(false)} onSaved={(saved) => setBlogs((current) => editing ? current.map((item) => idOf(item) === idOf(saved) ? saved : item) : [saved, ...current])} />
+    <BlogFormDialog key={`${editing ? idOf(editing) : "new"}-${formOpen}`} open={formOpen} blog={editing} onClose={() => setFormOpen(false)} onSaved={(saved) => setBlogs((current) => editing ? current.map((item) => idOf(item) === idOf(saved) ? saved : item) : [saved, ...current])} />
     <Dialog open={Boolean(deleting)} onClose={() => setDeleting(null)}><DialogTitle>Delete this post?</DialogTitle><DialogContent>This action cannot be undone.</DialogContent><DialogActions><Button onClick={() => setDeleting(null)}>Cancel</Button><Button color="error" variant="contained" onClick={removeBlog}>Delete</Button></DialogActions></Dialog>
   </div>;
 }

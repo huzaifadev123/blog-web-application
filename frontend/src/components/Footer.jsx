@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 function Footer() {
     return (
         <footer className="bg-[#F8F9FA] border-t border-gray-200 mt-auto">
@@ -5,12 +7,12 @@ function Footer() {
                 
                 {/* Brand Name & Copyright */}
                 <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-                    <a 
-                        href="/" 
+                    <Link
+                        to="/"
                         className="font-extrabold text-lg tracking-tight text-[#111827]"
                     >
                         My Blog<span className="text-[#2563EB]">.</span>
-                    </a>
+                    </Link>
                     <span className="hidden sm:inline text-gray-300">|</span>
                     <p className="text-sm text-[#4B5563]">
                         &copy; {new Date().getFullYear()} My Blog. All rights reserved.
@@ -20,19 +22,19 @@ function Footer() {
                 {/* Minimal Links */}
                 <ul className="flex items-center gap-6 text-sm font-medium text-[#4B5563]">
                     <li>
-                        <a href="/privacy" className="hover:text-[#111827] transition-colors">
+                        <Link to="/privacy" className="hover:text-[#111827] transition-colors">
                             Privacy
-                        </a>
+                        </Link>
                     </li>
                     <li>
-                        <a href="/terms" className="hover:text-[#111827] transition-colors">
+                        <Link to="/terms" className="hover:text-[#111827] transition-colors">
                             Terms
-                        </a>
+                        </Link>
                     </li>
                     <li>
-                        <a href="/contact" className="hover:text-[#111827] transition-colors">
+                        <Link to="/contact" className="hover:text-[#111827] transition-colors">
                             Contact
-                        </a>
+                        </Link>
                     </li>
                 </ul>
 
