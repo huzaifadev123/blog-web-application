@@ -21,3 +21,7 @@ export const updateBlogSchema = z.object({
 export const updateBlogStatusSchema = z.object({
   status: z.enum(["New", "Inactive", "Active"]),
 });
+
+export const commentSchema = z.object({
+  text: z.string().trim().min(1, "Comment cannot be empty").max(1000, "Comment is too long"),
+});

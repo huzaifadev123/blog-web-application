@@ -4,7 +4,7 @@ import { ApiError } from "../utils/ApiError.js";
 
 export { validate } from "./validate.middleware.js";
 
-export const protect = async (req, res, next) => {
+export const protect = async (req, _, next) => {
   try {
     const authorization = req.headers.authorization;
     const token = authorization?.startsWith("Bearer ")

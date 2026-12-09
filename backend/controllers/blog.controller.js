@@ -14,6 +14,21 @@ const findBlogOrThrow = async (id) => {
   return blog;
 };
 
+const presentBlog = (blog, user) => {
+  const result = blog.toObject ? blog.toObject() : blog;
+  const likes = result.likes || [];
+  delete result.likes;
+  return {
+    ...result,
+    likeCount: likes.length,
+    likedByMe: likes.some((like) => like.toString() === user._id.toString()),
+  };
+};
+
+const populatedBlog = (id) => Blog.findById(id)
+  .populate("author", "fullName email")
+  .populate("comments.user", "fullName email");
+
 const assertCanManage = (blog, user, action) => {
   if (user.role !== "owner" && blog.author.toString() !== user._id.toString()) {
     throw new ApiError(403, `Not authorized to ${action} this blog`);
@@ -30,8 +45,11 @@ export const createBlog = async (req, res, next) => {
 export const getBlogs = async (req, res, next) => {
   try {
     const filter = req.user.role === "owner" ? {} : { $or: [{ status: "Active" }, { author: req.user._id }] };
-    const blogs = await Blog.find(filter).populate("author", "fullName email").sort({ createdAt: -1 });
-    res.json(new ApiResponse(200, { blogs }, "Blogs fetched successfully"));
+    const blogs = await Blog.find(filter)
+      .populate("author", "fullName email")
+      .populate("comments.user", "fullName email")
+      .sort({ createdAt: -1 });
+    res.json(new ApiResponse(200, { blogs: blogs.map((blog) => presentBlog(blog, req.user)) }, "Blogs fetched successfully"));
   } catch (error) { next(error); }
 };
 
@@ -60,5 +78,33 @@ export const updateBlogStatus = async (req, res, next) => {
     blog.status = req.validated.status;
     await blog.save();
     res.json(new ApiResponse(200, { blog }, `Blog status updated to ${blog.status}`));
+  } catch (error) { next(error); }
+};
+
+export const toggleBlogLike = async (req, res, next) => {
+  try {
+    const blog = await findBlogOrThrow(getBlogId(req));
+    const userId = req.user._id.toString();
+    const likeIndex = blog.likes.findIndex((like) => like.toString() === userId);
+    const liked = likeIndex === -1;
+    if (liked) blog.likes.push(req.user._id);
+    else blog.likes.splice(likeIndex, 1);
+    await blog.save();
+    res.json(new ApiResponse(200, { liked, likeCount: blog.likes.length }, liked ? "Blog liked" : "Like removed"));
+  } catch (error) { next(error); }
+};
+
+export const addComment = async (req, res, next) => {
+  try {
+    const blog = await findBlogOrThrow(getBlogId(req));
+    const parentCommentId = req.params.commentId || null;
+    if (parentCommentId) {
+      if (!mongoose.isValidObjectId(parentCommentId)) throw new ApiError(400, "Invalid comment id");
+      if (!blog.comments.id(parentCommentId)) throw new ApiError(404, "Comment not found");
+    }
+    blog.comments.push({ user: req.user._id, text: req.validated.text, parentComment: parentCommentId });
+    await blog.save();
+    const updatedBlog = await populatedBlog(blog._id);
+    res.status(201).json(new ApiResponse(201, { comment: updatedBlog.comments[updatedBlog.comments.length - 1], blog: presentBlog(updatedBlog, req.user) }, "Comment added successfully"));
   } catch (error) { next(error); }
 };
