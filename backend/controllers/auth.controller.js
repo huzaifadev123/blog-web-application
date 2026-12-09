@@ -44,13 +44,15 @@ const authResponse = (res, status, user, message) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { fullName, password } = req.body || {};
+    const { fullName, password, phone = "", dob = null } = req.body || {};
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
     if (typeof fullName !== "string" || fullName.trim().length < 2) throw new ApiError(400, "Full name must be at least 2 characters");
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, "Valid email is required");
     if (typeof password !== "string" || password.length < 6) throw new ApiError(400, "Password must be at least 6 characters");
+    if (typeof phone !== "string") throw new ApiError(400, "Phone must be a valid text value");
+    if (dob && Number.isNaN(new Date(dob).getTime())) throw new ApiError(400, "Date of birth must be valid");
     if (await User.findOne({ email })) throw new ApiError(409, "User already exists");
-    const user = await User.create({ fullName: fullName.trim(), email, password });
+    const user = await User.create({ fullName: fullName.trim(), email, password, phone: phone.trim(), dob: dob || null });
     authResponse(res, 201, user, "Registration successful");
   } catch (error) { next(error); }
 };
