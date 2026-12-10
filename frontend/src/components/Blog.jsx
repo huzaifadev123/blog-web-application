@@ -16,6 +16,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import AddIcon from "@mui/icons-material/Add";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import {
@@ -257,6 +258,9 @@ function Blog() {
         </div>
         <Button
           variant="contained"
+          fullWidth
+          className="sm:max-w-fit"
+          startIcon={isAuthenticated ? <AddIcon /> : undefined}
           onClick={() =>
             isAuthenticated
               ? (setEditing(null), setFormOpen(true))
@@ -311,12 +315,13 @@ function Blog() {
                     {blog.author?.fullName || blog.author?.email || "Anonymous"}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:shrink-0">
                   {canManage(blog) && (
                     <>
                       <Button
                         size="small"
                         startIcon={<EditOutlinedIcon />}
+                        className="flex-1 sm:flex-none"
                         onClick={() => {
                           setEditing(blog);
                           setFormOpen(true);

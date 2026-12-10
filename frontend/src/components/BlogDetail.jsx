@@ -5,6 +5,7 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ReplyIcon from "@mui/icons-material/Reply";
 import SendIcon from "@mui/icons-material/Send";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DOMPurify from "dompurify";
 import { apiClient } from "../api/apiClient.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -195,8 +196,8 @@ function BlogDetail() {
 
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
-      <Link to="/" className="text-sm font-semibold text-[#2563EB]">
-        ← Back to posts
+      <Link to="/" className="inline-flex items-center gap-1 text-sm font-semibold text-[#2563EB]">
+        <ArrowBackIcon fontSize="small" /> Back to posts
       </Link>
       <h1 className="mt-6 text-3xl sm:text-4xl font-extrabold text-[#111827]">
         {blog.title}

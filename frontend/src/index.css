@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
+html {
+  background: #f8f9fa;
+}
+
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .MuiDialog-paper {
+    margin: 12px;
+    width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+  }
+
+  .MuiDialogActions-root {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+
+  .MuiDialogActions-root > :not(style) {
+    margin: 0;
+  }
+
+  .MuiTiptap-RichTextField-toolbar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+}
+
 .blog-rich-content img {
   max-width: 100%;
   height: auto;
