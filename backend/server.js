@@ -33,7 +33,7 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "*")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.use(cors({ origin: "*" }));
+app.use(cors());
 
 // app.use(cors({
 //   origin(origin, callback) {
