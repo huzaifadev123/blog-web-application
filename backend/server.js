@@ -9,7 +9,9 @@ import blogRoutes from "./routes/blog.routes.js";
 import { ApiError } from "./utils/ApiError.js";
 import { ApiResponse } from "./utils/ApiResponse.js";
 
-dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), ".env") });
+dotenv.config({
+  path: resolve(dirname(fileURLToPath(import.meta.url)), ".env"),
+});
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -31,31 +33,38 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "*")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error("Origin not allowed"));
-    }
-  },
-  credentials: true,
-}));
+app.use(cors({ origin: "*" }));
+
+// app.use(cors({
+//   origin(origin, callback) {
+//     if (!origin || allowedOrigins.includes(origin)) {
+//       callback(null, true);
+//     } else {
+//       callback(new Error("Origin not allowed"));
+//     }
+//   },
+//   credentials: true,
+// }));
 app.use(express.json({ limit: "16kb" }));
 
-app.get("/health", (_req, res) => res.json(new ApiResponse(200, { status: "ok" })));
+app.get("/health", (_req, res) =>
+  res.json(new ApiResponse(200, { status: "ok" })),
+);
 app.use("/api/auth", authRoutes);
-app.use("/api/blogs", blogRoutes); 
+app.use("/api/blogs", blogRoutes);
 
 app.use((req, res) => {
   const error = new ApiError(404, "Route not found");
-  res.status(404).json({ success: false, message: error.message, data: null, errors: [] });
+  res
+    .status(404)
+    .json({ success: false, message: error.message, data: null, errors: [] });
 });
 
 app.use((error, _req, res, _next) => {
   console.error(error);
 
-  let status = error?.statusCode || (error.message === "Origin not allowed" ? 403 : 500);
+  let status =
+    error?.statusCode || (error.message === "Origin not allowed" ? 403 : 500);
   let message = status === 500 ? "Internal server error" : error.message;
   let errors = error?.errors || [];
 
@@ -69,10 +78,18 @@ app.use((error, _req, res, _next) => {
   }
 
   const response = new ApiError(status, message, errors);
-  res.status(status).json({ success: false, message: response.message, data: null, errors: response.errors });
+  res
+    .status(status)
+    .json({
+      success: false,
+      message: response.message,
+      data: null,
+      errors: response.errors,
+    });
 });
 
-mongoose.connect(mongoUri)
+mongoose
+  .connect(mongoUri)
   .then(() => {
     console.log("MongoDB Connected Successfully");
     app.listen(port, () => console.log(`Server running on port ${port}`));
@@ -81,4 +98,3 @@ mongoose.connect(mongoUri)
     console.error("MongoDB connection failed:", error.message);
     process.exit(1);
   });
-  
