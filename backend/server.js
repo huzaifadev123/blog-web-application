@@ -26,7 +26,7 @@ if (!jwtSecret) {
   process.exit(1);
 }
 
-const allowedOrigins = (process.env.CORS_ORIGIN || "https://blog-web-application-gray.vercel.app/")
+const allowedOrigins = (process.env.CORS_ORIGIN || "*")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
