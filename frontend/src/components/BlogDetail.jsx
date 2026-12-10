@@ -5,6 +5,7 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ReplyIcon from "@mui/icons-material/Reply";
 import SendIcon from "@mui/icons-material/Send";
+import DOMPurify from "dompurify";
 import { apiClient } from "../api/apiClient.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -210,9 +211,12 @@ function BlogDetail() {
           className="mt-8 w-full max-h-96 object-cover rounded-2xl"
         />
       )}
-      <p className="mt-8 whitespace-pre-wrap leading-8 text-[#4B5563]">
-        {blog.description}
-      </p>
+      <div
+        className="blog-rich-content mt-8 leading-8 text-[#4B5563]"
+        dangerouslySetInnerHTML={{
+          __html: DOMPurify.sanitize(blog.description || ""),
+        }}
+      />
       {error && (
         <Alert severity="error" sx={{ mt: 4 }} onClose={() => setError("")}>
           {error}

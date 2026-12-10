@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -16,16 +16,47 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import StarterKit from "@tiptap/starter-kit";
+import Underline from "@tiptap/extension-underline";
+import {
+  MenuButtonBold,
+  MenuButtonBulletedList,
+  MenuButtonImageUpload,
+  MenuButtonItalic,
+  MenuButtonOrderedList,
+  MenuButtonRedo,
+  MenuButtonStrikethrough,
+  MenuButtonUnderline,
+  MenuButtonUndo,
+  MenuControlsContainer,
+  MenuDivider,
+  MenuSelectHeading,
+  ResizableImage,
+  RichTextEditor,
+} from "mui-tiptap";
 import { apiClient } from "../api/apiClient.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const emptyForm = { title: "", description: "", image: "" };
 const idOf = (value) => value?._id || value?.id || value;
 const statusColor = { New: "default", Inactive: "warning", Active: "success" };
+const plainText = (html) => {
+  const container = document.createElement("div");
+  container.innerHTML = html || "";
+  return container.textContent?.trim() || "";
+};
+const readAsDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 
 function BlogFormDialog({ open, blog, onClose, onSaved }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const editorRef = useRef(null);
 
   const [form, setForm] = useState(() =>
     blog
@@ -42,9 +73,14 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
     setSaving(true);
     setError("");
     try {
+      const description =
+        editorRef.current?.editor?.getHTML() || form.description;
       const result = blog
-        ? await apiClient.put(`/blogs/${idOf(blog)}`, form)
-        : await apiClient.post("/blogs", form);
+        ? await apiClient.put(`/blogs/${idOf(blog)}`, {
+            ...form,
+            description,
+          })
+        : await apiClient.post("/blogs", { ...form, description });
       onSaved(result.data?.blog);
       onClose();
     } catch (requestError) {
@@ -55,7 +91,7 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg">
       <DialogTitle className="font-bold">
         {blog ? "Edit post" : "Create new post"}
         <IconButton onClick={onClose} sx={{ float: "right" }}>
@@ -80,15 +116,58 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
             required
             fullWidth
           />
-          <TextField
-            label="Description"
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            required
-            fullWidth
-            multiline
-            minRows={5}
-          />
+          <div>
+            <p className="mb-2 text-sm font-medium text-[#374151]">
+              Post content
+            </p>
+            <RichTextEditor
+              ref={editorRef}
+              content={form.description || "<p></p>"}
+              extensions={[StarterKit, Underline, ResizableImage]}
+              shouldRerenderOnTransaction
+              onUpdate={({ editor }) =>
+                setForm((current) => ({
+                  ...current,
+                  description: editor.getHTML(),
+                }))
+              }
+              renderControls={() => (
+                <MenuControlsContainer>
+                  <MenuSelectHeading />
+                  <MenuDivider />
+                  <MenuButtonBold />
+                  <MenuButtonItalic />
+                  <MenuButtonUnderline />
+                  <MenuButtonStrikethrough />
+                  <MenuDivider />
+                  <MenuButtonBulletedList />
+                  <MenuButtonOrderedList />
+                  <MenuDivider />
+                  <MenuButtonUndo />
+                  <MenuButtonRedo />
+                  <MenuDivider />
+                  <MenuButtonImageUpload
+                    onUploadFiles={async (files) => {
+                      if (files.some((file) => file.size > 2 * 1024 * 1024)) {
+                        throw new Error("Each image must be smaller than 2 MB");
+                      }
+                      return Promise.all(
+                        files.map(async (file) => ({
+                          src: await readAsDataUrl(file),
+                          alt: file.name,
+                        })),
+                      );
+                    }}
+                    inputProps={{
+                      accept: "image/*",
+                      multiple: false,
+                    }}
+                  />
+                </MenuControlsContainer>
+              )}
+              sx={{ "& .MuiTiptap-RichTextField-content": { minHeight: 260 } }}
+            />
+          </div>
           <TextField
             label="Image URL (optional)"
             value={form.image}
@@ -225,7 +304,7 @@ function Blog() {
                     />
                   </div>
                   <p className="mt-2 text-sm text-[#4B5563] line-clamp-2">
-                    {blog.description}
+                    {plainText(blog.description)}
                   </p>
                   <p className="mt-3 text-xs text-[#4B5563]">
                     By{" "}

@@ -1,1 +1,36 @@
 @import "tailwindcss";
+
+.blog-rich-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.blog-rich-content p {
+  margin: 0.75rem 0;
+}
+
+.blog-rich-content h1,
+.blog-rich-content h2,
+.blog-rich-content h3 {
+  color: #111827;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.blog-rich-content ul,
+.blog-rich-content ol {
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.blog-rich-content ul {
+  list-style: disc;
+}
+
+.blog-rich-content ol {
+  list-style: decimal;
+}
