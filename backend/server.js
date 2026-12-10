@@ -32,19 +32,23 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "*")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+const allowAllOrigins = allowedOrigins.includes("*");
 
-app.use(cors());
+const corsOptions = {
+  origin(origin, callback) {
+    // With credentials enabled, the response must echo a real origin rather
+    // than return `*`. The cors package does that when this callback returns
+    // true, so wildcard mode remains convenient for local development.
+    if (!origin || allowAllOrigins || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error("Origin not allowed"));
+    }
+  },
+  credentials: true,
+};
 
-// app.use(cors({
-//   origin(origin, callback) {
-//     if (!origin || allowedOrigins.includes(origin)) {
-//       callback(null, true);
-//     } else {
-//       callback(new Error("Origin not allowed"));
-//     }
-//   },
-//   credentials: true,
-// }));
+app.use(cors(corsOptions));
 app.use(express.json({ limit: "16kb" }));
 
 app.get("/health", (_req, res) =>
