@@ -285,7 +285,7 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
                       size="small"
                     />
                     <TextField
-                      label=""
+                      label="Date of Birth"
                       name="dob"
                       type="date"
                       value={form.dob}
