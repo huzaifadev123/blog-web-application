@@ -1,17 +1,12 @@
+import "./config/loadEnv.js";
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
-import dotenv from "dotenv";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import authRoutes from "./routes/auth.routes.js";
 import blogRoutes from "./routes/blog.routes.js";
 import { ApiError } from "./utils/ApiError.js";
 import { ApiResponse } from "./utils/ApiResponse.js";
-
-dotenv.config({
-  path: resolve(dirname(fileURLToPath(import.meta.url)), ".env"),
-});
+import { errorHandler } from "./middleware/error.middleware.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -49,7 +44,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(express.json({ limit: "16kb" }));
+app.use(express.json({ limit: "3mb" }));
 
 app.get("/health", (_req, res) =>
   res.json(new ApiResponse(200, { status: "ok" })),
@@ -64,33 +59,7 @@ app.use((req, res) => {
     .json({ success: false, message: error.message, data: null, errors: [] });
 });
 
-app.use((error, _req, res, _next) => {
-  console.error(error);
-
-  let status =
-    error?.statusCode || (error.message === "Origin not allowed" ? 403 : 500);
-  let message = status === 500 ? "Internal server error" : error.message;
-  let errors = error?.errors || [];
-
-  if (error?.name === "ValidationError") {
-    status = 400;
-    message = "Request validation failed";
-  }
-  if (error?.code === 11000) {
-    status = 409;
-    message = "Resource already exists";
-  }
-
-  const response = new ApiError(status, message, errors);
-  res
-    .status(status)
-    .json({
-      success: false,
-      message: response.message,
-      data: null,
-      errors: response.errors,
-    });
-});
+app.use(errorHandler);
 
 mongoose
   .connect(mongoUri)

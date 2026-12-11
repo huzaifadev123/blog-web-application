@@ -2,11 +2,20 @@ import jwt from "jsonwebtoken";
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import {
+  getPasswordResetOtp,
+  hashPasswordResetOtp,
+  verifyPasswordResetOtp,
+} from "../utils/passwordReset.js";
+import { createPasswordResetMailer } from "../utils/passwordResetMailer.js";
 
 const accessSecret = () =>
-  process.env.JWT_ACCESS_SECRET;
+  process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
 const accessExpiry = process.env.JWT_ACCESS_EXPIRES || "15m";
 const refreshDays = Number(process.env.JWT_REFRESH_EXPIRES_DAYS) || 7;
+const maxPasswordResetAttempts = 5;
+const passwordResetMessage =
+  "If an account exists for that email, a password reset code has been sent.";
 
 const publicUser = (user) => ({
   _id: user._id,
@@ -148,21 +157,41 @@ export const forgotPassword = async (req, res, next) => {
       typeof req.body?.email === "string"
         ? req.body.email.trim().toLowerCase()
         : "";
-    if (!email) throw new ApiError(400, "Email is required");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      throw new ApiError(400, "Valid email is required");
+    const { otp, developmentOnly } = getPasswordResetOtp();
+    const mailer = developmentOnly ? null : createPasswordResetMailer();
     const user = await User.findOne({ email });
     if (!user)
-      return res.json(
-        new ApiResponse(
-          200,
-          null,
-          "If an account exists, a password reset OTP has been generated.",
-        ),
-      );
-    user.otp = "000000";
+      return res.json(new ApiResponse(200, null, passwordResetMessage));
+
+    user.otp = hashPasswordResetOtp(email, otp, accessSecret());
     user.otpExpires = Date.now() + 10 * 60 * 1000;
+    user.otpAttempts = 0;
     await user.save();
+    if (mailer) {
+      try {
+        await mailer.sendMail({
+          from: process.env.SMTP_FROM,
+          to: user.email,
+          subject: "Your My Blog password reset code",
+          text: `Your password reset code is ${otp}. It expires in 10 minutes.`,
+        });
+      } catch (error) {
+        user.otp = null;
+        user.otpExpires = null;
+        user.otpAttempts = 0;
+        await user.save();
+        console.error("Password reset email delivery failed:", error.message);
+        throw new ApiError(503, "Unable to deliver password reset email");
+      }
+    }
     res.json(
-      new ApiResponse(200, { otp: "000000" }, "OTP generated successfully"),
+      new ApiResponse(
+        200,
+        developmentOnly ? { developmentOtp: otp } : null,
+        developmentOnly ? "Development OTP generated." : passwordResetMessage,
+      ),
     );
   } catch (error) {
     next(error);
@@ -177,21 +206,33 @@ export const resetPassword = async (req, res, next) => {
     if (
       !normalizedEmail ||
       typeof otp !== "string" ||
+      !/^\d{6}$/.test(otp) ||
       typeof newPassword !== "string"
     )
       throw new ApiError(400, "Email, OTP, and new password are required");
     if (newPassword.length < 6)
       throw new ApiError(400, "Password must be at least 6 characters");
-    const user = await User.findOne({
+    const user = await User.findOneAndUpdate({
       email: normalizedEmail,
-      otp: "000000",
+      otp: { $ne: null },
       otpExpires: { $gt: new Date() },
+      otpAttempts: { $lt: maxPasswordResetAttempts },
+    }, {
+      $inc: { otpAttempts: 1 },
+    }, {
+      new: true,
     });
-    if (otp !== "000000" || !user)
+    if (!user || !verifyPasswordResetOtp(
+      normalizedEmail,
+      otp,
+      accessSecret(),
+      user.otp,
+    ))
       throw new ApiError(400, "Invalid or expired OTP");
     user.password = newPassword;
     user.otp = null;
     user.otpExpires = null;
+    user.otpAttempts = 0;
     await user.save();
     res.json(new ApiResponse(200, null, "Password updated successfully"));
   } catch (error) {

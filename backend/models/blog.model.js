@@ -9,8 +9,14 @@ const commentSchema = new mongoose.Schema({
 const blogSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, minlength: 3, maxlength: 200 },
-    description: { type: String, required: true, trim: true, minlength: 10 },
-    image: { type: String, default: "" }, 
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 10,
+      maxlength: 2_900_000,
+    },
+    image: { type: String, default: "", maxlength: 2048 },
     status: { 
       type: String, 
       enum: ["New", "Inactive", "Active"], 

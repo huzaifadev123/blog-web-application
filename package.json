@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "backend": "nodemon backend/server.js",
+    "backend": "NODE_ENV=development DEV_PASSWORD_RESET_OTP=000000 nodemon backend/server.js",
     "frontend": "npm run dev --prefix frontend",
     "dev": "concurrently \"npm run frontend\" \"npm run backend\""
   },
@@ -13,7 +13,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "3.1.11"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

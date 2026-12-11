@@ -31,6 +31,7 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -45,6 +46,7 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
     setReset({ email: "", otp: "", newPassword: "" });
     setOtpSent(false);
     setError("");
+    setNotice("");
     setFieldErrors({});
     setShowPassword(false);
     setIsForgot(false);
@@ -53,6 +55,7 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
   const switchScreen = (next) => {
     setIsForgot(next === "forgot");
     setError("");
+    setNotice("");
     setFieldErrors({});
     if (next === "login" || next === "signup") onSwitchMode(next);
   };
@@ -107,13 +110,18 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
     event.preventDefault();
     setIsSubmitting(true);
     setError("");
+    setNotice("");
     try {
       if (!otpSent) {
         const result = await apiClient.post("/auth/forgot-password", {
           email: reset.email,
         });
         setOtpSent(true);
-        if (result.data?.otp) setError(`Demo OTP: ${result.data.otp}`);
+        setNotice(
+          result.data?.developmentOtp
+            ? `Development OTP: ${result.data.developmentOtp}`
+            : result.message,
+        );
       } else {
         await apiClient.post("/auth/reset-password", reset);
         setReset({ email: "", otp: "", newPassword: "" });
@@ -170,11 +178,13 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
         {screen === "forgot" ? (
           <Box component="form" onSubmit={submitReset} sx={{ mt: 1 }}>
             {error && (
-              <Alert
-                severity={error.startsWith("Demo OTP") ? "info" : "error"}
-                sx={{ mb: 2 }}
-              >
+              <Alert severity="error" sx={{ mb: 2 }}>
                 {error}
+              </Alert>
+            )}
+            {notice && (
+              <Alert severity="success" sx={{ mb: 2 }}>
+                {notice}
               </Alert>
             )}
             <Stack spacing={2}>
@@ -280,7 +290,7 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
                       type="date"
                       value={form.dob}
                       onChange={change}
-                      InputLabelProps={{ shrink: true }}
+                      slotProps={{ inputLabel: { shrink: true } }}
                       fullWidth
                       size="small"
                     />
@@ -314,22 +324,24 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
                 }
                 fullWidth
                 size="small"
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
-                        size="small"
-                      >
-                        {showPassword ? (
-                          <VisibilityOff fontSize="small" />
-                        ) : (
-                          <Visibility fontSize="small" />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowPassword(!showPassword)}
+                          edge="end"
+                          size="small"
+                        >
+                          {showPassword ? (
+                            <VisibilityOff fontSize="small" />
+                          ) : (
+                            <Visibility fontSize="small" />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
               {!isSignup && (

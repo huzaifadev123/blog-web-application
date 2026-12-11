@@ -21,13 +21,15 @@ const presentBlog = (blog, user) => {
   return {
     ...result,
     likeCount: likes.length,
-    likedByMe: likes.some((like) => like.toString() === user._id.toString()),
+    likedByMe: Boolean(
+      user && likes.some((like) => like.toString() === user._id.toString()),
+    ),
   };
 };
 
 const populatedBlog = (id) => Blog.findById(id)
-  .populate("author", "fullName email")
-  .populate("comments.user", "fullName email");
+  .populate("author", "fullName")
+  .populate("comments.user", "fullName");
 
 const assertCanManage = (blog, user, action) => {
   if (user.role !== "owner" && blog.author.toString() !== user._id.toString()) {
@@ -44,10 +46,14 @@ export const createBlog = async (req, res, next) => {
 
 export const getBlogs = async (req, res, next) => {
   try {
-    const filter = req.user.role === "owner" ? {} : { $or: [{ status: "Active" }, { author: req.user._id }] };
+    const filter = !req.user
+      ? { status: "Active" }
+      : req.user.role === "owner"
+        ? {}
+        : { $or: [{ status: "Active" }, { author: req.user._id }] };
     const blogs = await Blog.find(filter)
-      .populate("author", "fullName email")
-      .populate("comments.user", "fullName email")
+      .populate("author", "fullName")
+      .populate("comments.user", "fullName")
       .sort({ createdAt: -1 });
     res.json(new ApiResponse(200, { blogs: blogs.map((blog) => presentBlog(blog, req.user)) }, "Blogs fetched successfully"));
   } catch (error) { next(error); }

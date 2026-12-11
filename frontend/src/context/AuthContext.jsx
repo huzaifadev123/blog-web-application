@@ -10,6 +10,15 @@ function AuthProvider({ children }) {
     try { return JSON.parse(localStorage.getItem(USER_KEY)) || null; } catch { return null; }
   });
 
+  useEffect(() => {
+    apiClient.setAuthFailureHandler(() => {
+      apiClient.setToken(null);
+      localStorage.removeItem(USER_KEY);
+      setUser(null);
+    });
+    return () => apiClient.setAuthFailureHandler(null);
+  }, []);
+
   // Restore the module-scoped access token from the refresh cookie once per mount.
   useEffect(() => {
     if (!user) return;

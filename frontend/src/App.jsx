@@ -1,12 +1,52 @@
+import { lazy, Suspense } from "react";
 import { Link, Route, Routes } from "react-router";
-import { Home } from "./components/Home.jsx";
-import { Blog } from "./components/Blog.jsx";
-import { BlogDetail } from "./components/BlogDetail.jsx";
-import { About } from "./components/About.jsx";
-import { Contact } from "./components/Contact.jsx";
-import { Login } from "./components/Login.jsx";
-import { SignUp } from "./components/SignUp.jsx";
-import { Box, Link as MuiLink, Typography } from "@mui/material";
+import {
+  Box,
+  Link as MuiLink,
+  Skeleton,
+  Typography,
+} from "@mui/material";
+
+const Home = lazy(() =>
+  import("./components/Home.jsx").then((module) => ({ default: module.Home })),
+);
+const Blog = lazy(() =>
+  import("./components/Blog.jsx").then((module) => ({ default: module.Blog })),
+);
+const BlogDetail = lazy(() =>
+  import("./components/BlogDetail.jsx").then((module) => ({
+    default: module.BlogDetail,
+  })),
+);
+const About = lazy(() =>
+  import("./components/About.jsx").then((module) => ({
+    default: module.About,
+  })),
+);
+const Contact = lazy(() =>
+  import("./components/Contact.jsx").then((module) => ({
+    default: module.Contact,
+  })),
+);
+const Login = lazy(() =>
+  import("./components/Login.jsx").then((module) => ({
+    default: module.Login,
+  })),
+);
+const SignUp = lazy(() =>
+  import("./components/SignUp.jsx").then((module) => ({
+    default: module.SignUp,
+  })),
+);
+
+function PageLoading() {
+  return (
+    <Box sx={{ maxWidth: 1152, mx: "auto", px: 3, py: 8 }}>
+      <Skeleton width="35%" height={48} />
+      <Skeleton height={180} />
+    </Box>
+  );
+}
 
 function NotFound() {
   return (
@@ -31,18 +71,20 @@ function LegalPage({ title }) {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/blog" element={<Blog />} />
-      <Route path="/blog/:id" element={<BlogDetail />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/privacy" element={<LegalPage title="Privacy" />} />
-      <Route path="/terms" element={<LegalPage title="Terms" />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <Suspense fallback={<PageLoading />}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/blog" element={<Blog />} />
+        <Route path="/blog/:id" element={<BlogDetail />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy" element={<LegalPage title="Privacy" />} />
+        <Route path="/terms" element={<LegalPage title="Terms" />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }
 

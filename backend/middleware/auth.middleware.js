@@ -33,6 +33,11 @@ export const protect = async (req, _, next) => {
   }
 };
 
+export const optionalProtect = (req, res, next) => {
+  if (!req.headers.authorization) return next();
+  return protect(req, res, next);
+};
+
 // Role Check: Owner only
 export const ownerOnly = (req, res, next) => {
   if (req.user && req.user.role === "owner") {

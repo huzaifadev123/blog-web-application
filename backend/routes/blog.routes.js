@@ -8,7 +8,11 @@ import {
   toggleBlogLike,
   addComment,
 } from "../controllers/blog.controller.js";
-import { protect, ownerOnly } from "../middleware/auth.middleware.js";
+import {
+  optionalProtect,
+  protect,
+  ownerOnly,
+} from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   createBlogSchema,
@@ -19,25 +23,24 @@ import {
 
 const router = express.Router();
 
-router.use(protect);
-
-router.route("/").get(getBlogs).post(validate(createBlogSchema), createBlog);
+router.route("/").get(optionalProtect, getBlogs).post(protect, validate(createBlogSchema), createBlog);
 
 router
   .route("/:id")
-  .put(validate(updateBlogSchema), updateBlog)
-  .delete(deleteBlog);
+  .put(protect, validate(updateBlogSchema), updateBlog)
+  .delete(protect, deleteBlog);
 
 // Owner only route to change status (New/Inactive/Active)
 router.put(
   "/:id/status",
+  protect,
   ownerOnly,
   validate(updateBlogStatusSchema),
   updateBlogStatus,
 );
 
-router.post("/:id/like", toggleBlogLike);
-router.post("/:id/comments", validate(commentSchema), addComment);
-router.post("/:id/comments/:commentId/reply", validate(commentSchema), addComment);
+router.post("/:id/like", protect, toggleBlogLike);
+router.post("/:id/comments", protect, validate(commentSchema), addComment);
+router.post("/:id/comments/:commentId/reply", protect, validate(commentSchema), addComment);
 
 export default router;

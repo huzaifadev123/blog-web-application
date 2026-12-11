@@ -1,9 +1,12 @@
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
 const baseUrl = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+  configuredApiUrl ||
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "/api")
 ).replace(/\/$/, "");
 
 let accessToken = null;
 let refreshPromise = null;
+let onAuthFailure = null;
 
 const structuredError = (response, payload) => {
   const error = new Error(payload?.message || "Request failed");
@@ -54,6 +57,7 @@ const request = async (path, options = {}, retry = true) => {
       return request(path, options, false);
     } catch {
       accessToken = null;
+      onAuthFailure?.();
     }
   }
 
@@ -68,5 +72,8 @@ export const apiClient = {
   delete: (path) => request(path, { method: "DELETE" }),
   setToken: (token) => {
     accessToken = token || null;
+  },
+  setAuthFailureHandler: (handler) => {
+    onAuthFailure = handler;
   },
 };
