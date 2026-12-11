@@ -6,25 +6,26 @@ import { About } from "./components/About.jsx";
 import { Contact } from "./components/Contact.jsx";
 import { Login } from "./components/Login.jsx";
 import { SignUp } from "./components/SignUp.jsx";
+import { Box, Link as MuiLink, Typography } from "@mui/material";
 
 function NotFound() {
   return (
-    <div className="max-w-6xl mx-auto px-4 py-20 text-center">
-      <h1 className="text-3xl font-extrabold text-[#111827]">Page not found</h1>
-      <Link to="/" className="inline-block mt-4 text-[#2563EB]">
+    <Box sx={{ maxWidth: 1152, mx: "auto", px: 2, py: 10, textAlign: "center" }}>
+      <Typography variant="h3" sx={{ fontWeight: 800, color: "#111827" }}>Page not found</Typography>
+      <MuiLink component={Link} to="/" sx={{ display: "inline-block", mt: 2 }}>
         Back home
-      </Link>
-    </div>
+      </MuiLink>
+    </Box>
   );
 }
 function LegalPage({ title }) {
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
-      <h1 className="text-3xl font-extrabold text-[#111827]">{title}</h1>
-      <p className="mt-4 text-[#4B5563]">
+    <Box sx={{ maxWidth: 768, mx: "auto", px: { xs: 2, sm: 3 }, py: 7 }}>
+      <Typography variant="h3" sx={{ fontWeight: 800, color: "#111827" }}>{title}</Typography>
+      <Typography sx={{ mt: 2, color: "#4B5563" }}>
         This page is being prepared. Please contact us if you have questions.
-      </p>
-    </div>
+      </Typography>
+    </Box>
   );
 }
 

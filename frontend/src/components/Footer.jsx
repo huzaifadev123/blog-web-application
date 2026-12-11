@@ -1,46 +1,86 @@
 import { Link } from "react-router";
+import { Box, Typography } from "@mui/material";
 
 function Footer() {
-    return (
-        <footer className="bg-[#F8F9FA] border-t border-gray-200 mt-auto">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                
-                {/* Brand Name & Copyright */}
-                <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-                    <Link
-                        to="/"
-                        className="font-extrabold text-lg tracking-tight text-[#111827]"
-                    >
-                        My Blog<span className="text-[#2563EB]">.</span>
-                    </Link>
-                    <span className="hidden sm:inline text-gray-300">|</span>
-                    <p className="text-sm text-[#4B5563]">
-                        &copy; {new Date().getFullYear()} My Blog. All rights reserved.
-                    </p>
-                </div>
+  return (
+    <Box
+      component="footer"
+      sx={{ bgcolor: "#fff", borderTop: "1px solid #e5e9e6", mt: "auto" }}
+    >
+      <Box
+        sx={{
+          maxWidth: 1200,
+          mx: "auto",
+          px: { xs: 2, sm: 3 },
+          py: 3.5,
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 2,
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: "center",
+            gap: { xs: 1, sm: 2 },
+          }}
+        >
+          <Link
+            to="/"
+            style={{
+              fontWeight: 800,
+              fontSize: "1.05rem",
+              letterSpacing: "-0.04em",
+              color: "#17231f",
+              textDecoration: "none",
+            }}
+          >
+            My Blog<span style={{ color: "#2563EB" }}>.</span>
+          </Link>
+          <Typography variant="body2" sx={{ color: "#77817c" }}>
+            &copy; {new Date().getFullYear()} My Blog. All rights reserved.
+          </Typography>
+        </Box>
 
-                {/* Minimal Links */}
-                <ul className="flex items-center gap-6 text-sm font-medium text-[#4B5563]">
-                    <li>
-                        <Link to="/privacy" className="hover:text-[#111827] transition-colors">
-                            Privacy
-                        </Link>
-                    </li>
-                    <li>
-                        <Link to="/terms" className="hover:text-[#111827] transition-colors">
-                            Terms
-                        </Link>
-                    </li>
-                    <li>
-                        <Link to="/contact" className="hover:text-[#111827] transition-colors">
-                            Contact
-                        </Link>
-                    </li>
-                </ul>
-
-            </div>
-        </footer>
-    );
+        <Box component="nav" aria-label="Footer navigation">
+          <Box
+            component="ul"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: { xs: 2.5, sm: 3 },
+              m: 0,
+              p: 0,
+              listStyle: "none",
+              fontSize: "0.84rem",
+              fontWeight: 550,
+            }}
+          >
+            {[
+              ["Privacy", "/privacy"],
+              ["Terms", "/terms"],
+              ["Contact", "/contact"],
+            ].map(([label, to]) => (
+              <li key={label}>
+                <Link
+                  to={to}
+                  style={{
+                    color: "#68746d",
+                    textDecoration: "none",
+                  }}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
 }
 
 export { Footer };

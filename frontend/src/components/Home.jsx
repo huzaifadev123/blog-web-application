@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Skeleton, Alert } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Link as MuiLink,
+  Skeleton,
+  Typography,
+} from "@mui/material";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import AutoStoriesOutlinedIcon from "@mui/icons-material/AutoStoriesOutlined";
 import { apiClient } from "../api/apiClient.js";
 
 const relativeDate = (value) => {
@@ -25,27 +34,46 @@ const plainText = (content) => {
   return container.textContent?.replace(/\s+/g, " ").trim() || "";
 };
 
-const categoryFor = (description) =>
-  plainText(description).split(/\s+/)[0] || "General";
-
 function BlogCard({ blog }) {
   const author = blog.author?.fullName || blog.author?.email || "Anonymous";
+  const initials = author
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
   return (
-    <Link
+    <MuiLink
       to={`/blog/${blog._id || blog.id}`}
-      className="rounded-xl border border-gray-200 bg-white p-5 hover:shadow-md transition-shadow"
+      component={Link}
+      className="story-card"
+      aria-label={`Read ${blog.title}`}
     >
-      <span className="text-xs font-semibold text-[#2563EB] uppercase">
-        {categoryFor(blog.description)}
-      </span>
-      <h2 className="mt-2 text-lg font-bold text-[#111827]">{blog.title}</h2>
-      <p className="mt-2 text-sm text-[#4B5563] line-clamp-2">
-        {plainText(blog.description)}
-      </p>
-      <p className="mt-3 text-xs text-[#4B5563]">
-        {author} · {relativeDate(blog.createdAt)}
-      </p>
-    </Link>
+      <Box className="story-card-image">
+        {blog.image ? (
+          <img src={blog.image} alt="" loading="lazy" />
+        ) : (
+          <Box className="story-image-placeholder" aria-hidden="true">
+            <AutoStoriesOutlinedIcon />
+          </Box>
+        )}
+      </Box>
+      <Box className="story-card-content">
+        <Typography className="story-date">{relativeDate(blog.createdAt)}</Typography>
+        <Typography component="h2" className="story-title">
+          {blog.title}
+        </Typography>
+        <Typography component="p" className="story-excerpt">
+          {plainText(blog.description)}
+        </Typography>
+        <Box className="story-author">
+          <span className="story-avatar" aria-hidden="true">{initials}</span>
+          <Typography component="span">{author}</Typography>
+          <ArrowForwardRoundedIcon className="story-arrow" fontSize="small" />
+        </Box>
+      </Box>
+    </MuiLink>
   );
 }
 
@@ -65,56 +93,103 @@ function Home() {
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
-      <section className="text-center max-w-xl mx-auto mb-14">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827]">
-          Welcome to My Blog<span className="text-[#2563EB]">.</span>
-        </h1>
-        <p className="mt-3 text-[#4B5563]">
-          Thoughts on design, code, and building things on the web.
-        </p>
-      </section>
-
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
-      )}
-      {loading ? (
-        <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="rounded-xl border border-gray-200 bg-white p-5"
+    <Box className="page-shell" sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, sm: 3 }, py: { xs: 4, md: 6 } }}>
+      <Box component="section" className="home-hero">
+        <Box className="home-hero-copy">
+          <Typography component="p" className="eyebrow">
+            <span className="eyebrow-dot" />
+            A journal for curious minds
+          </Typography>
+          <Typography component="h1" className="home-hero-title">
+            Stories that make you <span>think.</span>
+          </Typography>
+          <Typography component="p" className="home-hero-description">
+            Thoughtful ideas, honest perspectives, and practical inspiration
+            for wherever your curiosity takes you.
+          </Typography>
+          <Box className="home-hero-actions">
+            <Button
+              component={Link}
+              to="/blog"
+              variant="contained"
+              endIcon={<ArrowForwardRoundedIcon />}
+              size="large"
             >
-              <Skeleton width="30%" />
-              <Skeleton height={30} />
-              <Skeleton />
-              <Skeleton width="80%" />
-              <Skeleton width="55%" />
-            </div>
-          ))}
-        </section>
-      ) : blogs.length ? (
-        <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {blogs.map((blog) => (
-            <BlogCard key={blog._id || blog.id} blog={blog} />
-          ))}
-        </section>
-      ) : (
-        <div className="text-center rounded-xl border border-gray-200 bg-white p-10">
-          <p className="text-[#4B5563]">
-            No blogs yet. Be the first to write one!
-          </p>
-          <Link
-            to="/blog"
-            className="inline-block mt-4 text-sm font-semibold text-[#2563EB] hover:text-[#1d4ed8]"
-          >
-            Write a post
-          </Link>
-        </div>
-      )}
-    </div>
+              Explore stories
+            </Button>
+            <MuiLink component={Link} to="/about" className="hero-text-link">
+              Get to know us
+            </MuiLink>
+          </Box>
+        </Box>
+        <Box className="home-hero-art" aria-hidden="true">
+          <Box className="hero-art-orbit hero-art-orbit-outer" />
+          <Box className="hero-art-orbit hero-art-orbit-inner" />
+          <AutoStoriesOutlinedIcon className="hero-art-icon" />
+          <Box className="hero-art-note">
+            <span>THE GOOD READ</span>
+            <strong>Ideas worth<br />passing on.</strong>
+            <span className="hero-art-note-line" />
+          </Box>
+          <Typography component="span" className="hero-art-caption">
+            Read a little. Think a lot.
+          </Typography>
+        </Box>
+      </Box>
+
+      <Box component="section" className="latest-section">
+        <Box className="section-heading">
+          <Box>
+            <Typography component="p" className="eyebrow">FROM THE JOURNAL</Typography>
+            <Typography component="h2" className="section-title">Latest stories</Typography>
+            <Typography component="p" className="section-description">
+              Fresh perspectives and ideas to carry with you.
+            </Typography>
+          </Box>
+          <MuiLink component={Link} to="/blog" className="all-stories-link">
+            View all stories <ArrowForwardRoundedIcon fontSize="small" />
+          </MuiLink>
+        </Box>
+
+        {error && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {error}
+          </Alert>
+        )}
+        {loading ? (
+          <Box className="story-grid">
+            {[1, 2, 3].map((item) => (
+              <Box key={item} className="story-card story-card-loading">
+                <Skeleton variant="rounded" height={190} />
+                <Box sx={{ p: 2.5 }}>
+                  <Skeleton width="30%" />
+                  <Skeleton height={36} />
+                  <Skeleton />
+                  <Skeleton width="75%" />
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        ) : blogs.length ? (
+          <Box className="story-grid">
+            {blogs.slice(0, 3).map((blog) => (
+              <BlogCard key={blog._id || blog.id} blog={blog} />
+            ))}
+          </Box>
+        ) : (
+          <Box className="empty-stories">
+            <AutoStoriesOutlinedIcon />
+            <Typography component="h3">The first story is yours.</Typography>
+            <Typography component="p">
+              There are no posts just yet. Start a conversation by sharing an idea.
+            </Typography>
+            <Button component={Link} to="/blog" variant="outlined" endIcon={<ArrowForwardRoundedIcon />}>
+              Visit the blog
+            </Button>
+          </Box>
+        )}
+      </Box>
+    </Box>
   );
 }
 

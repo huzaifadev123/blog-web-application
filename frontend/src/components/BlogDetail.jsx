@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Alert, Button, IconButton, Skeleton, TextField } from "@mui/material";
+import { Alert, Box, Button, IconButton, Link as MuiLink, Skeleton, TextField, Typography } from "@mui/material";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ReplyIcon from "@mui/icons-material/Reply";
@@ -25,15 +25,13 @@ function CommentItem({
 }) {
   const author = comment.user?.fullName || comment.user?.email || "Anonymous";
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
+    <Box sx={{ border: "1px solid #e5e7eb", borderRadius: 3, bgcolor: "white", p: 2 }}><Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
         <div>
-          <p className="text-sm font-semibold text-[#111827]">{author}</p>
-          <p className="mt-1 text-xs text-[#4B5563]">
+          <Typography variant="body2" sx={{ fontWeight: 600, color: "#111827" }}>{author}</Typography><Typography variant="caption" sx={{ mt: 0.5, display: "block", color: "#4B5563" }}>
             {comment.createdAt
               ? new Date(comment.createdAt).toLocaleString()
               : "Just now"}
-          </p>
+          </Typography>
         </div>
         {isAuthenticated && (
           <Button
@@ -44,12 +42,11 @@ function CommentItem({
             Reply
           </Button>
         )}
-      </div>
-      <p className="mt-3 text-sm leading-6 text-[#4B5563] whitespace-pre-wrap">
+      </Box><Typography variant="body2" sx={{ mt: 1.5, lineHeight: 1.5, color: "#4B5563", whiteSpace: "pre-wrap" }}>
         {comment.text}
-      </p>
+      </Typography>
       {replyFor === idOf(comment) && (
-        <div className="mt-4 flex gap-2">
+        <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
           <TextField
             size="small"
             fullWidth
@@ -71,10 +68,10 @@ function CommentItem({
           >
             <SendIcon />
           </IconButton>
-        </div>
+        </Box>
       )}
       {replies.length > 0 && (
-        <div className="mt-4 ml-4 sm:ml-8 space-y-3 border-l-2 border-gray-100 pl-4">
+        <Box sx={{ mt: 2, ml: { xs: 2, sm: 4 }, display: "grid", gap: 1.5, borderLeft: "2px solid #f3f4f6", pl: 2 }}>
           {replies.map((reply) => (
             <CommentItem
               key={idOf(reply)}
@@ -89,9 +86,9 @@ function CommentItem({
               isAuthenticated={isAuthenticated}
             />
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -173,47 +170,43 @@ function BlogDetail() {
 
   if (error && !blog)
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16">
+      <Box sx={{ maxWidth: 768, mx: "auto", px: 2, py: 8 }}>
         <Alert severity="error">{error}</Alert>
-      </div>
+      </Box>
     );
   if (loading || loadedId !== id)
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16">
+      <Box sx={{ maxWidth: 768, mx: "auto", px: 2, py: 8 }}>
         <Skeleton height={50} />
         <Skeleton height={180} />
-      </div>
+      </Box>
     );
   if (!blog)
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-[#111827]">Blog not found</h1>
-        <Link to="/" className="inline-block mt-4 text-[#2563EB]">
+      <Box sx={{ maxWidth: 768, mx: "auto", px: 2, py: 8, textAlign: "center" }}><Typography variant="h4" sx={{ fontWeight: 700, color: "#111827" }}>Blog not found</Typography>
+        <MuiLink component={Link} to="/" sx={{ display: "inline-block", mt: 2 }}>
           Back home
-        </Link>
-      </div>
+        </MuiLink></Box>
     );
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
-      <Link to="/" className="inline-flex items-center gap-1 text-sm font-semibold text-[#2563EB]">
+    <Box component="article" sx={{ maxWidth: 768, mx: "auto", px: { xs: 2, sm: 3 }, py: 7 }}><MuiLink component={Link} to="/" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontSize: "0.875rem", fontWeight: 600 }}>
         <ArrowBackIcon fontSize="small" /> Back to posts
-      </Link>
-      <h1 className="mt-6 text-3xl sm:text-4xl font-extrabold text-[#111827]">
+      </MuiLink><Typography variant="h1" sx={{ mt: 3, fontSize: { xs: "2rem", sm: "2.25rem" }, fontWeight: 800, color: "#111827" }}>
         {blog.title}
-      </h1>
-      <p className="mt-3 text-sm text-[#4B5563]">
+      </Typography><Typography variant="body2" sx={{ mt: 1.5, color: "#4B5563" }}>
         By {blog.author?.fullName || blog.author?.email || "Anonymous"}
-      </p>
+      </Typography>
       {blog.image && (
         <img
           src={blog.image}
           alt=""
-          className="mt-8 w-full max-h-96 object-cover rounded-2xl"
+          style={{ marginTop: 32, width: "100%", maxHeight: 384, objectFit: "cover", borderRadius: 16 }}
         />
       )}
       <div
-        className="blog-rich-content mt-8 leading-8 text-[#4B5563]"
+        data-rich-content
+        style={{ marginTop: 32, lineHeight: 2, color: "#4B5563" }}
         dangerouslySetInnerHTML={{
           __html: DOMPurify.sanitize(blog.description || ""),
         }}
@@ -223,7 +216,7 @@ function BlogDetail() {
           {error}
         </Alert>
       )}
-      <div className="mt-8 flex items-center gap-3 border-y border-gray-200 py-4">
+      <Box sx={{ mt: 4, display: "flex", alignItems: "center", gap: 1.5, borderTop: "1px solid #e5e7eb", borderBottom: "1px solid #e5e7eb", py: 2 }}>
         <Button
           onClick={toggleLike}
           startIcon={blog.likedByMe ? <FavoriteIcon /> : <FavoriteBorderIcon />}
@@ -234,13 +227,9 @@ function BlogDetail() {
         >
           {blog.likeCount || 0} {blog.likeCount === 1 ? "Like" : "Likes"}
         </Button>
-        <span className="text-sm text-[#4B5563]">
+        <Typography variant="body2" sx={{ color: "#4B5563" }}>
           {comments.length} {comments.length === 1 ? "Comment" : "Comments"}
-        </span>
-      </div>
-      <section className="mt-8">
-        <h2 className="text-2xl font-bold text-[#111827]">Comments</h2>
-        <div className="mt-4 flex gap-2">
+        </Typography></Box><Box component="section" sx={{ mt: 4 }}><Typography variant="h4" sx={{ fontSize: "2rem", fontWeight: 700, color: "#111827" }}>Comments</Typography><Box sx={{ mt: 2, display: "flex", gap: 1 }}>
           <TextField
             fullWidth
             size="small"
@@ -259,17 +248,17 @@ function BlogDetail() {
           >
             <SendIcon />
           </IconButton>
-        </div>
+        </Box>
         {!isAuthenticated && (
           <button
             type="button"
             onClick={requireLogin}
-            className="mt-2 text-sm font-semibold text-[#2563EB]"
+            style={{ marginTop: 8, fontSize: "0.875rem", fontWeight: 600, color: "#2563EB", background: "none", border: 0, padding: 0 }}
           >
             Log in to join the conversation
           </button>
         )}
-        <div className="mt-6 space-y-4">
+        <Box sx={{ mt: 3, display: "grid", gap: 2 }}>
           {rootComments.length ? (
             rootComments.map((comment) => (
               <CommentItem
@@ -289,13 +278,12 @@ function BlogDetail() {
               />
             ))
           ) : (
-            <p className="mt-5 text-sm text-[#4B5563]">
+            <Typography sx={{ mt: 2.5, fontSize: "0.875rem", color: "#4B5563" }}>
               No comments yet. Start the conversation.
-            </p>
+            </Typography>
           )}
-        </div>
-      </section>
-    </article>
+        </Box></Box>
+    </Box>
   );
 }
 

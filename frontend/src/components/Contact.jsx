@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, TextField } from "@mui/material";
+import { Alert, Box, Button, TextField, Typography } from "@mui/material";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 
@@ -27,31 +27,31 @@ function Contact() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-      <div className="mb-10 max-w-xl">
-        <p className="text-sm font-semibold uppercase tracking-wider text-[#2563EB]">
+    <Box sx={{ maxWidth: 1152, mx: "auto", px: { xs: 2, sm: 3 }, py: { xs: 7, sm: 10 } }}>
+      <Box sx={{ mb: 5, maxWidth: 576 }}>
+        <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: "0.1em", color: "#2563EB" }}>
           Contact
-        </p>
-        <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold text-[#111827]">
+        </Typography>
+        <Typography variant="h2" sx={{ mt: 1.5, fontSize: { xs: "2rem", sm: "2.25rem" }, fontWeight: 800, color: "#111827" }}>
           Let&apos;s talk.
-        </h1>
-        <p className="mt-3 text-[#4B5563]">
+        </Typography>
+        <Typography sx={{ mt: 1.5, color: "#4B5563" }}>
           Have a question or an idea? Send us a message and we&apos;ll get back
           to you.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+      <Box sx={{ display: "grid", gap: 4, gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 280px" } }}>
         <form
           onSubmit={submit}
-          className="rounded-xl border border-gray-200 bg-white p-5 sm:p-7"
+          style={{ border: "1px solid #e5e7eb", borderRadius: 12, background: "white", padding: "clamp(20px, 4vw, 28px)" }}
         >
           {sent && (
             <Alert severity="success" sx={{ mb: 3 }}>
               Your message has been sent. Thank you!
             </Alert>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
             <TextField
               label="Name"
               name="name"
@@ -69,7 +69,7 @@ function Contact() {
               required
               fullWidth
             />
-          </div>
+          </Box>
           <TextField
             label="Message"
             name="message"
@@ -86,35 +86,32 @@ function Contact() {
           </Button>
         </form>
 
-        <aside className="rounded-xl border border-gray-200 bg-white p-6 h-fit">
-          <h2 className="text-lg font-bold text-[#111827]">Contact details</h2>
-          <div className="mt-5 space-y-5 text-sm text-[#4B5563]">
-            <div className="flex gap-3">
-              <EmailOutlinedIcon fontSize="small" className="text-[#2563EB]" />
-              <div>
-                <p className="font-semibold text-[#111827]">Email</p>
-                <a
+        <Box component="aside" sx={{ border: "1px solid #e5e7eb", borderRadius: 3, bgcolor: "white", p: 3, height: "fit-content" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: "#111827" }}>Contact details</Typography>
+          <Box sx={{ mt: 2.5, display: "grid", gap: 2.5, fontSize: "0.875rem", color: "#4B5563" }}>
+            <Box sx={{ display: "flex", gap: 1.5 }}><EmailOutlinedIcon fontSize="small" sx={{ color: "#2563EB" }} />
+              <Box>
+                <Typography sx={{ fontWeight: 600, color: "#111827" }}>Email</Typography><a
                   href="mailto:hello@myblog.com"
-                  className="mt-1 inline-block hover:text-[#2563EB]"
+                  style={{ marginTop: 4, display: "inline-block" }}
                 >
                   hello@myblog.com
                 </a>
-              </div>
-            </div>
-            <div className="flex gap-3">
+              </Box>
+            </Box>
+            <Box sx={{ display: "flex", gap: 1.5 }}>
               <AccessTimeOutlinedIcon
                 fontSize="small"
-                className="text-[#2563EB]"
+                sx={{ color: "#2563EB" }}
               />
-              <div>
-                <p className="font-semibold text-[#111827]">Response time</p>
-                <p className="mt-1">Usually within 1–2 days</p>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </div>
+              <Box>
+                <Typography sx={{ fontWeight: 600, color: "#111827" }}>Response time</Typography><Typography sx={{ mt: 0.5 }}>Usually within 1–2 days</Typography>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 

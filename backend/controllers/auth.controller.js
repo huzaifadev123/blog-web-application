@@ -4,7 +4,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 
 const accessSecret = () =>
-  process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+  process.env.JWT_ACCESS_SECRET;
 const accessExpiry = process.env.JWT_ACCESS_EXPIRES || "15m";
 const refreshDays = Number(process.env.JWT_REFRESH_EXPIRES_DAYS) || 7;
 

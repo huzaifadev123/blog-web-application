@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { AuthDialog } from "./AuthDialog.jsx";
+import { Box, Typography } from "@mui/material";
 
 function SignUp() {
   const navigate = useNavigate();
@@ -11,14 +12,11 @@ function SignUp() {
   };
   return (
     <>
-      <div className="max-w-6xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-3xl font-extrabold text-[#111827]">
+      <Box sx={{ maxWidth: 1152, mx: "auto", px: 2, py: 8, textAlign: "center" }}><Typography variant="h3" sx={{ fontWeight: 800, color: "#111827" }}>
           Create your account
-        </h1>
-        <p className="mt-2 text-[#4B5563]">
+        </Typography><Typography sx={{ mt: 1, color: "#4B5563" }}>
           Join My Blog and start reading today.
-        </p>
-      </div>
+        </Typography></Box>
       <AuthDialog
         open={open}
         mode="signup"

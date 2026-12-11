@@ -7,16 +7,22 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Box,
+  Typography,
   IconButton,
+  Link as MuiLink,
   MenuItem,
   Select,
   Skeleton,
   TextField,
 } from "@mui/material";
+import { Link } from "react-router";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import AddIcon from "@mui/icons-material/Add";
+import AutoStoriesOutlinedIcon from "@mui/icons-material/AutoStoriesOutlined";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import {
@@ -93,7 +99,7 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg">
-      <DialogTitle className="font-bold">
+      <DialogTitle sx={{ fontWeight: 700 }}>
         {blog ? "Edit post" : "Create new post"}
         <IconButton onClick={onClose} sx={{ float: "right" }}>
           <CloseIcon />
@@ -108,7 +114,7 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
         <form
           id="blog-form"
           onSubmit={submit}
-          className="flex flex-col gap-4 pt-2"
+          style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 8 }}
         >
           <TextField
             label="Title"
@@ -118,9 +124,9 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
             fullWidth
           />
           <div>
-            <p className="mb-2 text-sm font-medium text-[#374151]">
+            <Typography sx={{ mb: 1, fontSize: "0.875rem", fontWeight: 500, color: "#374151" }}>
               Post content
-            </p>
+            </Typography>
             <RichTextEditor
               ref={editorRef}
               content={form.description || "<p></p>"}
@@ -248,18 +254,17 @@ function Blog() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <Box sx={{ maxWidth: 1152, mx: "auto", px: { xs: 2, sm: 3 }, py: 6 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, justifyContent: "space-between", gap: 2, mb: 4 }}>
         <div>
-          <h1 className="text-3xl font-extrabold text-[#111827]">Blogs</h1>
-          <p className="mt-2 text-[#4B5563]">
+          <Typography variant="h3" sx={{ fontSize: "2rem", fontWeight: 800, color: "#111827" }}>Blogs</Typography><Typography sx={{ mt: 1, color: "#4B5563" }}>
             Explore ideas, stories, and practical notes.
-          </p>
+          </Typography>
         </div>
         <Button
           variant="contained"
           fullWidth
-          className="sm:max-w-fit"
+          sx={{ width: { xs: "100%", sm: "auto" } }}
           startIcon={isAuthenticated ? <AddIcon /> : undefined}
           onClick={() =>
             isAuthenticated
@@ -269,59 +274,75 @@ function Blog() {
         >
           {isAuthenticated ? "Create new post" : "Log in to write"}
         </Button>
-      </div>
+      </Box>
       {error && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError("")}>
           {error}
         </Alert>
       )}
       {loading ? (
-        <div className="space-y-4">
+        <Box sx={{ display: "grid", gap: 2 }}>
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="bg-white border border-gray-200 rounded-xl p-5"
+              style={{ background: "white", border: "1px solid #e5e7eb", borderRadius: 12, padding: 20 }}
             >
               <Skeleton height={30} />
               <Skeleton />
               <Skeleton width="60%" />
             </div>
           ))}
-        </div>
+        </Box>
       ) : blogs.length ? (
-        <div className="space-y-4">
+        <Box sx={{ display: "grid", gap: 2 }}>
           {blogs.map((blog) => (
-            <article
-              key={idOf(blog)}
-              className="bg-white border border-gray-200 rounded-xl p-5"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-xl font-bold text-[#111827]">
-                      {blog.title}
-                    </h2>
-                    <Chip
-                      size="small"
-                      label={blog.status}
-                      color={statusColor[blog.status] || "default"}
-                    />
-                  </div>
-                  <p className="mt-2 text-sm text-[#4B5563] line-clamp-2">
-                    {plainText(blog.description)}
-                  </p>
-                  <p className="mt-3 text-xs text-[#4B5563]">
-                    By{" "}
-                    {blog.author?.fullName || blog.author?.email || "Anonymous"}
-                  </p>
-                </div>
-                <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:shrink-0">
+            <article key={idOf(blog)} className="managed-post-card">
+              <Link
+                to={`/blog/${idOf(blog)}`}
+                className="managed-post-cover"
+                aria-label={`Read ${blog.title}`}
+              >
+                {blog.image ? (
+                  <img src={blog.image} alt="" loading="lazy" />
+                ) : (
+                  <AutoStoriesOutlinedIcon />
+                )}
+              </Link>
+              <Box className="managed-post-copy">
+                <Box className="managed-post-title-row">
+                  <MuiLink
+                    component={Link}
+                    to={`/blog/${idOf(blog)}`}
+                    className="managed-post-title"
+                  >
+                    {blog.title}
+                  </MuiLink>
+                  <Chip
+                    size="small"
+                    label={blog.status}
+                    color={statusColor[blog.status] || "default"}
+                  />
+                </Box>
+                <Typography component="p" className="managed-post-excerpt">
+                  {plainText(blog.description)}
+                </Typography>
+                <Typography component="p" className="managed-post-meta">
+                  By {blog.author?.fullName || blog.author?.email || "Anonymous"}
+                  {blog.createdAt &&
+                    ` · ${new Date(blog.createdAt).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}`}
+                </Typography>
+              </Box>
+              <Box className="managed-post-actions">
                   {canManage(blog) && (
                     <>
                       <Button
                         size="small"
                         startIcon={<EditOutlinedIcon />}
-                        className="flex-1 sm:flex-none"
+                        sx={{ flex: { xs: 1, sm: "none" } }}
                         onClick={() => {
                           setEditing(blog);
                           setFormOpen(true);
@@ -352,26 +373,44 @@ function Blog() {
                       ))}
                     </Select>
                   )}
-                </div>
-              </div>
+                  <MuiLink
+                    component={Link}
+                    to={`/blog/${idOf(blog)}`}
+                    className="managed-post-read-link"
+                    aria-label={`Read ${blog.title}`}
+                  >
+                    <ArrowForwardRoundedIcon fontSize="small" />
+                  </MuiLink>
+              </Box>
             </article>
           ))}
-        </div>
+        </Box>
       ) : (
-        <div className="text-center rounded-xl border border-gray-200 bg-white p-12">
-          <p className="text-[#4B5563]">
-            No blogs yet. Be the first to write one!
-          </p>
-          {isAuthenticated && (
+        <Box className="empty-blog">
+          <span className="empty-blog-icon"><AutoStoriesOutlinedIcon /></span>
+          <Typography component="h2">A blank page, full of possibility.</Typography>
+          <Typography component="p">
+            No stories have been published yet. Be the first to share something
+            worth reading.
+          </Typography>
+          {isAuthenticated ? (
             <Button
-              sx={{ mt: 2 }}
-              variant="outlined"
+              variant="contained"
               onClick={() => setFormOpen(true)}
+              endIcon={<ArrowForwardRoundedIcon />}
             >
-              Create a post
+              Write the first post
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              onClick={openLogin}
+              endIcon={<ArrowForwardRoundedIcon />}
+            >
+              Sign in to get started
             </Button>
           )}
-        </div>
+        </Box>
       )}
       <BlogFormDialog
         key={`${editing ? idOf(editing) : "new"}-${formOpen}`}
@@ -398,7 +437,7 @@ function Blog() {
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
+    </Box>
   );
 }
 
