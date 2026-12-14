@@ -145,7 +145,10 @@ function BlogDetail() {
     }
   };
   const submitComment = async (parentCommentId = null) => {
-    if (!isAuthenticated) return requireLogin();
+    if (!isAuthenticated) {
+      setError("Please log in before submitting a comment.");
+      return;
+    }
     const text = parentCommentId ? replyText : commentText;
     if (!text.trim()) return;
     setSubmitting(true);
@@ -234,16 +237,18 @@ function BlogDetail() {
             fullWidth
             size="small"
             value={commentText}
-            onChange={(event) => setCommentText(event.target.value)}
+            onChange={(event) => {
+              setCommentText(event.target.value);
+              setError("");
+            }}
             placeholder={
-              isAuthenticated ? "Join the conversation..." : "Log in to comment"
+              isAuthenticated ? "Join the conversation..." : "Write a comment..."
             }
-            disabled={!isAuthenticated}
           />
           <IconButton
             color="primary"
             onClick={() => submitComment()}
-            disabled={!isAuthenticated || submitting || !commentText.trim()}
+            disabled={submitting || !commentText.trim()}
             aria-label="send comment"
           >
             <SendIcon />

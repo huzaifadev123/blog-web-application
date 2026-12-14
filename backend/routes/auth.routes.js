@@ -5,6 +5,7 @@ import {
   refresh,
   logout,
   me,
+  updateProfile,
   forgotPassword,
   resetPassword,
 } from "../controllers/auth.controller.js";
@@ -63,6 +64,7 @@ router.post("/login", loginRequestLimit, login);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 router.get("/me", protect, me);
+router.put("/me", protect, updateProfile);
 router.post("/forgot-password", passwordResetRequestLimit, forgotPassword);
 router.post("/reset-password", passwordResetAttemptLimit, resetPassword);
 

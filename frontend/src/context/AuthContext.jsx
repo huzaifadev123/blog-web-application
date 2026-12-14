@@ -1,5 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { apiClient } from "../api/apiClient.js";
 
 const AuthContext = createContext(null);
@@ -23,7 +30,13 @@ function AuthProvider({ children }) {
   useEffect(() => {
     if (!user) return;
     apiClient.post("/auth/refresh")
-      .then((result) => apiClient.setToken(result.data?.accessToken))
+      .then((result) => {
+        apiClient.setToken(result.data?.accessToken);
+        if (result.data?.user) {
+          setUser(result.data.user);
+          localStorage.setItem(USER_KEY, JSON.stringify(result.data.user));
+        }
+      })
       .catch(() => {
         apiClient.setToken(null);
         localStorage.removeItem(USER_KEY);
@@ -38,6 +51,11 @@ function AuthProvider({ children }) {
     localStorage.setItem(USER_KEY, JSON.stringify(userData));
   };
 
+  const updateUser = useCallback((userData) => {
+    setUser(userData);
+    localStorage.setItem(USER_KEY, JSON.stringify(userData));
+  }, []);
+
   const logout = async () => {
     try { await apiClient.post("/auth/logout"); } catch { /* session may already be expired */ }
     apiClient.setToken(null);
@@ -45,7 +63,10 @@ function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const value = useMemo(() => ({ user, login, logout, isAuthenticated: Boolean(user) }), [user]);
+  const value = useMemo(
+    () => ({ user, login, logout, updateUser, isAuthenticated: Boolean(user) }),
+    [user, updateUser],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

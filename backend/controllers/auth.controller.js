@@ -8,6 +8,7 @@ import {
   verifyPasswordResetOtp,
 } from "../utils/passwordReset.js";
 import { createPasswordResetMailer } from "../utils/passwordResetMailer.js";
+import { isValidProfileImage } from "../validations/profile.validation.js";
 
 const accessSecret = () =>
   process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
@@ -24,6 +25,7 @@ const publicUser = (user) => ({
   role: user.role,
   phone: user.phone,
   dob: user.dob,
+  profileImage: user.profileImage,
 });
 
 const createAccessToken = (user) =>
@@ -70,7 +72,13 @@ const authResponse = (res, status, user, message) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { fullName, password, phone = "", dob = null } = req.body || {};
+    const {
+      fullName,
+      password,
+      phone = "",
+      dob = null,
+      profileImage,
+    } = req.body || {};
     const email =
       typeof req.body?.email === "string"
         ? req.body.email.trim().toLowerCase()
@@ -81,6 +89,8 @@ export const register = async (req, res, next) => {
       throw new ApiError(400, "Valid email is required");
     if (typeof password !== "string" || password.length < 6)
       throw new ApiError(400, "Password must be at least 6 characters");
+    if (!isValidProfileImage(profileImage))
+      throw new ApiError(400, "A valid profile image is required");
     if (typeof phone !== "string")
       throw new ApiError(400, "Phone must be a valid text value");
     if (dob && Number.isNaN(new Date(dob).getTime()))
@@ -91,6 +101,7 @@ export const register = async (req, res, next) => {
       fullName: fullName.trim(),
       email,
       password,
+      profileImage,
       phone: phone.trim(),
       dob: dob || null,
     });
@@ -150,6 +161,57 @@ export const logout = async (_req, res) => {
 
 export const me = async (req, res) =>
   res.json(new ApiResponse(200, { user: publicUser(req.user) }));
+
+export const updateProfile = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const updates = {};
+
+    if (Object.hasOwn(body, "fullName")) {
+      if (
+        typeof body.fullName !== "string" ||
+        body.fullName.trim().length < 2 ||
+        body.fullName.trim().length > 80
+      )
+        throw new ApiError(400, "Full name must be between 2 and 80 characters");
+      updates.fullName = body.fullName.trim();
+    }
+
+    if (Object.hasOwn(body, "phone")) {
+      if (typeof body.phone !== "string")
+        throw new ApiError(400, "Phone must be a valid text value");
+      updates.phone = body.phone.trim();
+    }
+
+    if (Object.hasOwn(body, "dob")) {
+      if (
+        body.dob !== null &&
+        body.dob !== "" &&
+        (typeof body.dob !== "string" ||
+          Number.isNaN(new Date(body.dob).getTime()))
+      )
+        throw new ApiError(400, "Date of birth must be valid");
+      updates.dob = body.dob || null;
+    }
+
+    if (Object.hasOwn(body, "profileImage")) {
+      if (!isValidProfileImage(body.profileImage))
+        throw new ApiError(400, "A valid profile image is required");
+      updates.profileImage = body.profileImage;
+    }
+
+    if (Object.keys(updates).length === 0)
+      throw new ApiError(400, "At least one profile field must be provided");
+
+    Object.assign(req.user, updates);
+    await req.user.save();
+    res.json(
+      new ApiResponse(200, { user: publicUser(req.user) }, "Profile updated"),
+    );
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const forgotPassword = async (req, res, next) => {
   try {

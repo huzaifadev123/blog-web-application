@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Dialog,
@@ -18,11 +20,20 @@ import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { apiClient } from "../api/apiClient.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { readProfileImage } from "../utils/profileImage.js";
 
-const emptyForm = { fullName: "", email: "", password: "", phone: "", dob: "" };
+const emptyForm = {
+  fullName: "",
+  email: "",
+  password: "",
+  phone: "",
+  dob: "",
+  profileImage: "",
+};
 
 function AuthDialog({ open, mode, onClose, onSwitchMode }) {
   const { login } = useAuth();
+  const navigate = useNavigate();
   const isSignup = mode === "signup";
   const [isForgot, setIsForgot] = useState(false);
   const screen = isForgot ? "forgot" : mode;
@@ -40,6 +51,22 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
     setForm((current) => ({ ...current, [name]: value }));
     setError("");
     setFieldErrors((current) => ({ ...current, [name]: "" }));
+  };
+  const selectProfileImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const profileImage = await readProfileImage(file);
+      setForm((current) => ({ ...current, profileImage }));
+      setFieldErrors((current) => ({ ...current, profileImage: "" }));
+      setError("");
+    } catch (imageError) {
+      setFieldErrors((current) => ({
+        ...current,
+        profileImage: imageError.message,
+      }));
+    }
   };
   const close = () => {
     setForm(emptyForm);
@@ -62,8 +89,18 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
 
   const submitAuth = async (event) => {
     event.preventDefault();
-    if (!form.email || !form.password || (isSignup && !form.fullName))
+    if (
+      !form.email ||
+      !form.password ||
+      (isSignup && (!form.fullName || !form.profileImage))
+    ) {
+      if (isSignup && !form.profileImage)
+        setFieldErrors((current) => ({
+          ...current,
+          profileImage: "A profile image is required.",
+        }));
       return setError("Please fill in all required fields.");
+    }
     setIsSubmitting(true);
     setError("");
     setFieldErrors({});
@@ -94,6 +131,7 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
         token,
       );
       close();
+      navigate("/");
     } catch (requestError) {
       setError(requestError.message || "Unable to connect to the server.");
       const next = {};
@@ -267,6 +305,37 @@ function AuthDialog({ open, mode, onClose, onSwitchMode }) {
                     size="small"
                     autoFocus
                   />
+                  <Box>
+                    <Button
+                      component="label"
+                      variant="outlined"
+                      sx={{ textTransform: "none" }}
+                    >
+                      Choose profile picture
+                      <input
+                        hidden
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={selectProfileImage}
+                      />
+                    </Button>
+                    {form.profileImage && (
+                      <Avatar
+                        src={form.profileImage}
+                        alt="Profile picture preview"
+                        sx={{ mt: 1.5, width: 64, height: 64 }}
+                      />
+                    )}
+                    <Typography
+                      variant="caption"
+                      color={fieldErrors.profileImage ? "error" : "text.secondary"}
+                      display="block"
+                      mt={0.5}
+                    >
+                      {fieldErrors.profileImage ||
+                        "Required. JPEG, PNG, or WebP; up to 1 MiB."}
+                    </Typography>
+                  </Box>
                   <Box
                     sx={{
                       display: "grid",

@@ -38,6 +38,11 @@ const SignUp = lazy(() =>
     default: module.SignUp,
   })),
 );
+const Profile = lazy(() =>
+  import("./components/Profile.jsx").then((module) => ({
+    default: module.Profile,
+  })),
+);
 
 function PageLoading() {
   return (
@@ -82,6 +87,7 @@ function App() {
         <Route path="/terms" element={<LegalPage title="Terms" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>

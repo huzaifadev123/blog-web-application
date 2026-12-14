@@ -29,6 +29,7 @@ function Header() {
     ["Blog", "/blog"],
     ["About", "/about"],
     ["Contact", "/contact"],
+    ...(user ? [["Profile", "/profile"]] : []),
     ...(user?.role === "owner" ? [["Dashboard", "/blog"]] : []),
   ];
 
