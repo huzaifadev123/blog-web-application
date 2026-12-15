@@ -20,6 +20,12 @@ const presentBlog = (blog, user) => {
   delete result.likes;
   return {
     ...result,
+    image: result.image || result.images?.[0] || "",
+    images: result.images?.length
+      ? result.images
+      : result.image
+        ? [result.image]
+        : [],
     likeCount: likes.length,
     likedByMe: Boolean(
       user && likes.some((like) => like.toString() === user._id.toString()),
@@ -39,7 +45,14 @@ const assertCanManage = (blog, user, action) => {
 
 export const createBlog = async (req, res, next) => {
   try {
-    const blog = await Blog.create({ ...req.validated, author: req.user._id });
+    const { image, images, ...fields } = req.validated;
+    const blogImages = images.length ? images : image ? [image] : [];
+    const blog = await Blog.create({
+      ...fields,
+      image: blogImages[0] || "",
+      images: blogImages,
+      author: req.user._id,
+    });
     res.status(201).json(new ApiResponse(201, { blog }, "Blog created successfully"));
   } catch (error) { next(error); }
 };
@@ -63,7 +76,14 @@ export const updateBlog = async (req, res, next) => {
   try {
     const blog = await findBlogOrThrow(getBlogId(req));
     assertCanManage(blog, req.user, "edit");
-    Object.assign(blog, req.validated);
+    const fields = { ...req.validated };
+    if (Object.hasOwn(fields, "images")) {
+      fields.images = fields.images.filter(Boolean);
+      fields.image = fields.images[0] || "";
+    } else if (Object.hasOwn(fields, "image")) {
+      fields.images = fields.image ? [fields.image] : [];
+    }
+    Object.assign(blog, fields);
     await blog.save();
     res.json(new ApiResponse(200, { blog }, "Blog updated successfully"));
   } catch (error) { next(error); }

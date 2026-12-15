@@ -103,6 +103,8 @@ function BlogDetail() {
   const [replyFor, setReplyFor] = useState(null);
   const [replyText, setReplyText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [imageSelection, setImageSelection] = useState({ id, index: 0 });
+  const [isImageHovered, setIsImageHovered] = useState(false);
 
   const loadBlog = useCallback(
     () =>
@@ -121,8 +123,26 @@ function BlogDetail() {
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false));
   }, [loadBlog]);
-
   const comments = blog?.comments || [];
+  const activeImageIndex = imageSelection.id === id ? imageSelection.index : 0;
+  const images = blog?.images?.length
+    ? blog.images
+    : blog?.image
+      ? [blog.image]
+      : [];
+  const activeImage = images[activeImageIndex] || images[0];
+  useEffect(() => {
+    if (!isImageHovered || images.length < 2) return undefined;
+
+    const timer = window.setInterval(() => {
+      setImageSelection((current) => {
+        const currentIndex = current.id === id ? current.index : 0;
+        return { id, index: (currentIndex + 1) % images.length };
+      });
+    }, 1500);
+
+    return () => window.clearInterval(timer);
+  }, [id, images.length, isImageHovered]);
   const rootComments = comments.filter((comment) => !comment.parentComment);
   const repliesFor = (commentId) =>
     comments.filter((comment) => idOf(comment.parentComment) === commentId);
@@ -200,12 +220,79 @@ function BlogDetail() {
       </Typography><Typography variant="body2" sx={{ mt: 1.5, color: "#4B5563" }}>
         By {blog.author?.fullName || blog.author?.email || "Anonymous"}
       </Typography>
-      {blog.image && (
-        <img
-          src={blog.image}
-          alt=""
-          style={{ marginTop: 32, width: "100%", maxHeight: 384, objectFit: "cover", borderRadius: 16 }}
-        />
+      {activeImage && (
+        <Box sx={{ mt: 4 }}>
+          <Box
+            sx={{
+              display: "grid",
+              placeItems: "center",
+              width: "100%",
+              height: { xs: 300, sm: 440 },
+              overflow: "hidden",
+              borderRadius: 2,
+              bgcolor: "#f8fafc",
+            }}
+            onMouseEnter={() => setIsImageHovered(true)}
+            onMouseLeave={() => setIsImageHovered(false)}
+          >
+            <img
+              src={activeImage}
+              alt={`${blog.title} image ${activeImageIndex + 1}`}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+              }}
+            />
+          </Box>
+          {images.length > 1 && (
+            <Box
+              role="group"
+              aria-label="Choose blog image"
+              sx={{
+                mt: 1.5,
+                display: "flex",
+                gap: 1,
+                overflowX: "auto",
+                pb: 1,
+              }}
+            >
+              {images.map((image, index) => (
+                <Box
+                  key={`${image}-${index}`}
+                  component="button"
+                  type="button"
+                  aria-label={`Show image ${index + 1}`}
+                  aria-pressed={index === activeImageIndex}
+                  onClick={() => setImageSelection({ id, index })}
+                  sx={{
+                    flex: "0 0 64px",
+                    width: 64,
+                    height: 64,
+                    p: 0.5,
+                    overflow: "hidden",
+                    border: "2px solid",
+                    borderColor: index === activeImageIndex ? "primary.main" : "#e5e7eb",
+                    borderRadius: 1.5,
+                    bgcolor: "white",
+                    cursor: "pointer",
+                  }}
+                >
+                  <img
+                    src={image}
+                    alt=""
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      borderRadius: 4,
+                    }}
+                  />
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
       )}
       <div
         data-rich-content

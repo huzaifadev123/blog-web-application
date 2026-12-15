@@ -51,8 +51,8 @@ function BlogCard({ blog }) {
       aria-label={`Read ${blog.title}`}
     >
       <Box className="story-card-image">
-        {blog.image ? (
-          <img src={blog.image} alt="" loading="lazy" />
+        {(blog.images?.[0] || blog.image) ? (
+          <img src={blog.images?.[0] || blog.image} alt="" loading="lazy" />
         ) : (
           <Box className="story-image-placeholder" aria-hidden="true">
             <AutoStoriesOutlinedIcon />

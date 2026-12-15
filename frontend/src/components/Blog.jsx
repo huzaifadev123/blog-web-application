@@ -44,7 +44,7 @@ import {
 import { apiClient } from "../api/apiClient.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
-const emptyForm = { title: "", description: "", image: "" };
+const emptyForm = { title: "", description: "", images: [""] };
 const idOf = (value) => value?._id || value?.id || value;
 const statusColor = { New: "default", Inactive: "warning", Active: "success" };
 const plainText = (html) => {
@@ -70,7 +70,11 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
       ? {
           title: blog.title || "",
           description: blog.description || "",
-          image: blog.image || "",
+          images: blog.images?.length
+            ? [...blog.images]
+            : blog.image
+              ? [blog.image]
+              : [""],
         }
       : emptyForm,
   );
@@ -82,12 +86,16 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
     try {
       const description =
         editorRef.current?.editor?.getHTML() || form.description;
+      const images = form.images.map((image) => image.trim()).filter(Boolean);
+      const payload = {
+        ...form,
+        image: images[0] || "",
+        images,
+        description,
+      };
       const result = blog
-        ? await apiClient.put(`/blogs/${idOf(blog)}`, {
-            ...form,
-            description,
-          })
-        : await apiClient.post("/blogs", { ...form, description });
+        ? await apiClient.put(`/blogs/${idOf(blog)}`, payload)
+        : await apiClient.post("/blogs", payload);
       onSaved(result.data?.blog);
       onClose();
     } catch (requestError) {
@@ -114,7 +122,12 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
         <form
           id="blog-form"
           onSubmit={submit}
-          style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 8 }}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            paddingTop: 8,
+          }}
         >
           <TextField
             label="Title"
@@ -124,7 +137,14 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
             fullWidth
           />
           <div>
-            <Typography sx={{ mb: 1, fontSize: "0.875rem", fontWeight: 500, color: "#374151" }}>
+            <Typography
+              sx={{
+                mb: 1,
+                fontSize: "0.875rem",
+                fontWeight: 500,
+                color: "#374151",
+              }}
+            >
               Post content
             </Typography>
             <RichTextEditor
@@ -175,12 +195,68 @@ function BlogFormDialog({ open, blog, onClose, onSaved }) {
               sx={{ "& .MuiTiptap-RichTextField-content": { minHeight: 260 } }}
             />
           </div>
-          <TextField
-            label="Image URL (optional)"
-            value={form.image}
-            onChange={(e) => setForm({ ...form, image: e.target.value })}
-            fullWidth
-          />
+          <Box>
+            <Typography
+              sx={{
+                mb: 1,
+                fontSize: "0.875rem",
+                fontWeight: 500,
+                color: "#374151",
+              }}
+            >
+              Images (optional)
+            </Typography>
+            <Box sx={{ display: "grid", gap: 1.5 }}>
+              {form.images.map((image, index) => (
+                <Box
+                  key={index}
+                  sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                >
+                  <TextField
+                    label={`Image URL ${index + 1}`}
+                    value={image}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        images: current.images.map((value, imageIndex) =>
+                          imageIndex === index ? event.target.value : value,
+                        ),
+                      }))
+                    }
+                    fullWidth
+                  />
+                  {form.images.length > 1 && (
+                    <IconButton
+                      aria-label={`Remove image ${index + 1}`}
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          images: current.images.filter(
+                            (_value, imageIndex) => imageIndex !== index,
+                          ),
+                        }))
+                      }
+                    >
+                      <DeleteIcon />
+                    </IconButton>
+                  )}
+                </Box>
+              ))}
+            </Box>
+            <Button
+              sx={{ mt: 1 }}
+              startIcon={<AddIcon />}
+              disabled={form.images.length >= 10}
+              onClick={() =>
+                setForm((current) => ({
+                  ...current,
+                  images: [...current.images, ""],
+                }))
+              }
+            >
+              Add image
+            </Button>
+          </Box>
         </form>
       </DialogContent>
       <DialogActions>
@@ -255,9 +331,24 @@ function Blog() {
 
   return (
     <Box sx={{ maxWidth: 1152, mx: "auto", px: { xs: 2, sm: 3 }, py: 6 }}>
-      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, justifyContent: "space-between", gap: 2, mb: 4 }}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          alignItems: { sm: "center" },
+          justifyContent: "space-between",
+          gap: 2,
+          mb: 4,
+        }}
+      >
         <div>
-          <Typography variant="h3" sx={{ fontSize: "2rem", fontWeight: 800, color: "#111827" }}>Blogs</Typography><Typography sx={{ mt: 1, color: "#4B5563" }}>
+          <Typography
+            variant="h3"
+            sx={{ fontSize: "2rem", fontWeight: 800, color: "#111827" }}
+          >
+            Blogs
+          </Typography>
+          <Typography sx={{ mt: 1, color: "#4B5563" }}>
             Explore ideas, stories, and practical notes.
           </Typography>
         </div>
@@ -285,7 +376,12 @@ function Blog() {
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              style={{ background: "white", border: "1px solid #e5e7eb", borderRadius: 12, padding: 20 }}
+              style={{
+                background: "white",
+                border: "1px solid #e5e7eb",
+                borderRadius: 12,
+                padding: 20,
+              }}
             >
               <Skeleton height={30} />
               <Skeleton />
@@ -302,8 +398,12 @@ function Blog() {
                 className="managed-post-cover"
                 aria-label={`Read ${blog.title}`}
               >
-                {blog.image ? (
-                  <img src={blog.image} alt="" loading="lazy" />
+                {blog.images?.[0] || blog.image ? (
+                  <img
+                    src={blog.images?.[0] || blog.image}
+                    alt=""
+                    loading="lazy"
+                  />
                 ) : (
                   <AutoStoriesOutlinedIcon />
                 )}
@@ -327,68 +427,76 @@ function Blog() {
                   {plainText(blog.description)}
                 </Typography>
                 <Typography component="p" className="managed-post-meta">
-                  By {blog.author?.fullName || blog.author?.email || "Anonymous"}
+                  By{" "}
+                  {blog.author?.fullName || blog.author?.email || "Anonymous"}
                   {blog.createdAt &&
-                    ` · ${new Date(blog.createdAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}`}
+                    ` · ${new Date(blog.createdAt).toLocaleDateString(
+                      undefined,
+                      {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      },
+                    )}`}
                 </Typography>
               </Box>
               <Box className="managed-post-actions">
-                  {canManage(blog) && (
-                    <>
-                      <Button
-                        size="small"
-                        startIcon={<EditOutlinedIcon />}
-                        sx={{ flex: { xs: 1, sm: "none" } }}
-                        onClick={() => {
-                          setEditing(blog);
-                          setFormOpen(true);
-                        }}
-                      >
-                        Edit
-                      </Button>
-                      <IconButton
-                        aria-label="delete"
-                        color="error"
-                        onClick={() => setDeleting(blog)}
-                      >
-                        <DeleteIcon />
-                      </IconButton>
-                    </>
-                  )}
-                  {user?.role === "owner" && (
-                    <Select
+                {canManage(blog) && (
+                  <>
+                    <Button
                       size="small"
-                      value={blog.status}
-                      onChange={(e) => changeStatus(blog, e.target.value)}
-                      aria-label="Change status"
+                      startIcon={<EditOutlinedIcon />}
+                      sx={{ flex: { xs: 1, sm: "none" } }}
+                      onClick={() => {
+                        setEditing(blog);
+                        setFormOpen(true);
+                      }}
                     >
-                      {["New", "Inactive", "Active"].map((status) => (
-                        <MenuItem key={status} value={status}>
-                          {status}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  )}
-                  <MuiLink
-                    component={Link}
-                    to={`/blog/${idOf(blog)}`}
-                    className="managed-post-read-link"
-                    aria-label={`Read ${blog.title}`}
+                      Edit
+                    </Button>
+                    <IconButton
+                      aria-label="delete"
+                      color="error"
+                      onClick={() => setDeleting(blog)}
+                    >
+                      <DeleteIcon />
+                    </IconButton>
+                  </>
+                )}
+                {user?.role === "owner" && (
+                  <Select
+                    size="small"
+                    value={blog.status}
+                    onChange={(e) => changeStatus(blog, e.target.value)}
+                    aria-label="Change status"
                   >
-                    <ArrowForwardRoundedIcon fontSize="small" />
-                  </MuiLink>
+                    {["New", "Inactive", "Active"].map((status) => (
+                      <MenuItem key={status} value={status}>
+                        {status}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                )}
+                <MuiLink
+                  component={Link}
+                  to={`/blog/${idOf(blog)}`}
+                  className="managed-post-read-link"
+                  aria-label={`Read ${blog.title}`}
+                >
+                  <ArrowForwardRoundedIcon fontSize="small" />
+                </MuiLink>
               </Box>
             </article>
           ))}
         </Box>
       ) : (
         <Box className="empty-blog">
-          <span className="empty-blog-icon"><AutoStoriesOutlinedIcon /></span>
-          <Typography component="h2">A blank page, full of possibility.</Typography>
+          <span className="empty-blog-icon">
+            <AutoStoriesOutlinedIcon />
+          </span>
+          <Typography component="h2">
+            A blank page, full of possibility.
+          </Typography>
           <Typography component="p">
             No stories have been published yet. Be the first to share something
             worth reading.

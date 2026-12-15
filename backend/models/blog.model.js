@@ -17,6 +17,7 @@ const blogSchema = new mongoose.Schema(
       maxlength: 2_900_000,
     },
     image: { type: String, default: "", maxlength: 2048 },
+    images: { type: [String], default: [] },
     status: { 
       type: String, 
       enum: ["New", "Inactive", "Active"], 
