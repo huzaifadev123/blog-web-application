@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Alert, Box, Button, IconButton, Link as MuiLink, Skeleton, TextField, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Link as MuiLink,
+  Skeleton,
+  TextField,
+  Typography,
+} from "@mui/material";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ReplyIcon from "@mui/icons-material/Reply";
 import SendIcon from "@mui/icons-material/Send";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CloseIcon from "@mui/icons-material/Close";
 import DOMPurify from "dompurify";
 import { apiClient } from "../api/apiClient.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -25,9 +38,33 @@ function CommentItem({
 }) {
   const author = comment.user?.fullName || comment.user?.email || "Anonymous";
   return (
-    <Box sx={{ border: "1px solid #e5e7eb", borderRadius: 3, bgcolor: "white", p: 2 }}><Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
+    <Box
+      sx={{
+        border: "1px solid #e5e7eb",
+        borderRadius: 3,
+        bgcolor: "white",
+        p: 2,
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 1.5,
+        }}
+      >
         <div>
-          <Typography variant="body2" sx={{ fontWeight: 600, color: "#111827" }}>{author}</Typography><Typography variant="caption" sx={{ mt: 0.5, display: "block", color: "#4B5563" }}>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, color: "#111827" }}
+          >
+            {author}
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{ mt: 0.5, display: "block", color: "#4B5563" }}
+          >
             {comment.createdAt
               ? new Date(comment.createdAt).toLocaleString()
               : "Just now"}
@@ -42,7 +79,16 @@ function CommentItem({
             Reply
           </Button>
         )}
-      </Box><Typography variant="body2" sx={{ mt: 1.5, lineHeight: 1.5, color: "#4B5563", whiteSpace: "pre-wrap" }}>
+      </Box>
+      <Typography
+        variant="body2"
+        sx={{
+          mt: 1.5,
+          lineHeight: 1.5,
+          color: "#4B5563",
+          whiteSpace: "pre-wrap",
+        }}
+      >
         {comment.text}
       </Typography>
       {replyFor === idOf(comment) && (
@@ -71,7 +117,16 @@ function CommentItem({
         </Box>
       )}
       {replies.length > 0 && (
-        <Box sx={{ mt: 2, ml: { xs: 2, sm: 4 }, display: "grid", gap: 1.5, borderLeft: "2px solid #f3f4f6", pl: 2 }}>
+        <Box
+          sx={{
+            mt: 2,
+            ml: { xs: 2, sm: 4 },
+            display: "grid",
+            gap: 1.5,
+            borderLeft: "2px solid #f3f4f6",
+            pl: 2,
+          }}
+        >
           {replies.map((reply) => (
             <CommentItem
               key={idOf(reply)}
@@ -102,9 +157,12 @@ function BlogDetail() {
   const [commentText, setCommentText] = useState("");
   const [replyFor, setReplyFor] = useState(null);
   const [replyText, setReplyText] = useState("");
+  const [commentError, setCommentError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [imageSelection, setImageSelection] = useState({ id, index: 0 });
   const [isImageHovered, setIsImageHovered] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [isGalleryHovered, setIsGalleryHovered] = useState(false);
 
   const loadBlog = useCallback(
     () =>
@@ -143,6 +201,18 @@ function BlogDetail() {
 
     return () => window.clearInterval(timer);
   }, [id, images.length, isImageHovered]);
+  useEffect(() => {
+    if (!galleryOpen || !isGalleryHovered || images.length < 2) return undefined;
+
+    const timer = window.setInterval(() => {
+      setImageSelection((current) => {
+        const currentIndex = current.id === id ? current.index : 0;
+        return { id, index: (currentIndex + 1) % images.length };
+      });
+    }, 1500);
+
+    return () => window.clearInterval(timer);
+  }, [galleryOpen, id, images.length, isGalleryHovered]);
   const rootComments = comments.filter((comment) => !comment.parentComment);
   const repliesFor = (commentId) =>
     comments.filter((comment) => idOf(comment.parentComment) === commentId);
@@ -166,11 +236,13 @@ function BlogDetail() {
   };
   const submitComment = async (parentCommentId = null) => {
     if (!isAuthenticated) {
-      setError("Please log in before submitting a comment.");
+      setCommentError("Please log in before submitting a comment.");
+      setError("");
       return;
     }
     const text = parentCommentId ? replyText : commentText;
     if (!text.trim()) return;
+    setCommentError("");
     setSubmitting(true);
     setError("");
     try {
@@ -206,23 +278,61 @@ function BlogDetail() {
     );
   if (!blog)
     return (
-      <Box sx={{ maxWidth: 768, mx: "auto", px: 2, py: 8, textAlign: "center" }}><Typography variant="h4" sx={{ fontWeight: 700, color: "#111827" }}>Blog not found</Typography>
-        <MuiLink component={Link} to="/" sx={{ display: "inline-block", mt: 2 }}>
+      <Box
+        sx={{ maxWidth: 768, mx: "auto", px: 2, py: 8, textAlign: "center" }}
+      >
+        <Typography variant="h4" sx={{ fontWeight: 700, color: "#111827" }}>
+          Blog not found
+        </Typography>
+        <MuiLink
+          component={Link}
+          to="/"
+          sx={{ display: "inline-block", mt: 2 }}
+        >
           Back home
-        </MuiLink></Box>
+        </MuiLink>
+      </Box>
     );
 
   return (
-    <Box component="article" sx={{ maxWidth: 768, mx: "auto", px: { xs: 2, sm: 3 }, py: 7 }}><MuiLink component={Link} to="/" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontSize: "0.875rem", fontWeight: 600 }}>
+    <Box
+      component="article"
+      sx={{ maxWidth: 768, mx: "auto", px: { xs: 2, sm: 3 }, py: 7 }}
+    >
+      <MuiLink
+        component={Link}
+        to="/"
+        sx={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 0.5,
+          fontSize: "0.875rem",
+          fontWeight: 600,
+        }}
+      >
         <ArrowBackIcon fontSize="small" /> Back to posts
-      </MuiLink><Typography variant="h1" sx={{ mt: 3, fontSize: { xs: "2rem", sm: "2.25rem" }, fontWeight: 800, color: "#111827" }}>
+      </MuiLink>
+      <Typography
+        variant="h1"
+        sx={{
+          mt: 3,
+          fontSize: { xs: "2rem", sm: "2.25rem" },
+          fontWeight: 800,
+          color: "#111827",
+        }}
+      >
         {blog.title}
-      </Typography><Typography variant="body2" sx={{ mt: 1.5, color: "#4B5563" }}>
+      </Typography>
+      <Typography variant="body2" sx={{ mt: 1.5, color: "#4B5563" }}>
         By {blog.author?.fullName || blog.author?.email || "Anonymous"}
       </Typography>
       {activeImage && (
         <Box sx={{ mt: 4 }}>
           <Box
+            component="button"
+            type="button"
+            aria-label={`Open image gallery. Showing image ${activeImageIndex + 1} of ${images.length}`}
+            onClick={() => setGalleryOpen(true)}
             sx={{
               display: "grid",
               placeItems: "center",
@@ -231,6 +341,9 @@ function BlogDetail() {
               overflow: "hidden",
               borderRadius: 2,
               bgcolor: "#f8fafc",
+              border: 0,
+              p: 0,
+              cursor: "zoom-in",
             }}
             onMouseEnter={() => setIsImageHovered(true)}
             onMouseLeave={() => setIsImageHovered(false)}
@@ -264,7 +377,10 @@ function BlogDetail() {
                   type="button"
                   aria-label={`Show image ${index + 1}`}
                   aria-pressed={index === activeImageIndex}
-                  onClick={() => setImageSelection({ id, index })}
+                  onClick={() => {
+                    setImageSelection({ id, index });
+                    setGalleryOpen(true);
+                  }}
                   sx={{
                     flex: "0 0 64px",
                     width: 64,
@@ -272,7 +388,8 @@ function BlogDetail() {
                     p: 0.5,
                     overflow: "hidden",
                     border: "2px solid",
-                    borderColor: index === activeImageIndex ? "primary.main" : "#e5e7eb",
+                    borderColor:
+                      index === activeImageIndex ? "primary.main" : "#e5e7eb",
                     borderRadius: 1.5,
                     bgcolor: "white",
                     cursor: "pointer",
@@ -294,6 +411,116 @@ function BlogDetail() {
           )}
         </Box>
       )}
+      <Dialog
+        open={galleryOpen}
+        onClose={() => {
+          setGalleryOpen(false);
+          setIsGalleryHovered(false);
+        }}
+        fullWidth
+        maxWidth="md"
+        aria-labelledby="blog-image-gallery-title"
+        slotProps={{
+          paper: {
+            onMouseEnter: () => setIsGalleryHovered(true),
+            onMouseLeave: () => setIsGalleryHovered(false),
+          },
+        }}
+      >
+        <DialogTitle
+          id="blog-image-gallery-title"
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <Typography component="span" sx={{ fontWeight: 700 }}>
+            {blog.title} - Images
+          </Typography>
+          <IconButton
+            aria-label="Close image gallery"
+            onClick={() => {
+              setGalleryOpen(false);
+              setIsGalleryHovered(false);
+            }}
+            size="small"
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pb: 3 }}>
+          {activeImage && (
+            <Box
+              sx={{
+                display: "grid",
+                placeItems: "center",
+                width: "100%",
+                height: { xs: 280, sm: 460 },
+                overflow: "hidden",
+                borderRadius: 2,
+                bgcolor: "#f8fafc",
+              }}
+            >
+              <img
+                src={activeImage}
+                alt={`${blog.title} gallery image ${activeImageIndex + 1}`}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
+              />
+            </Box>
+          )}
+          {images.length > 1 && (
+            <Box
+              role="group"
+              aria-label="All post images"
+              sx={{
+                mt: 2,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))",
+                gap: 1,
+              }}
+            >
+              {images.map((image, index) => (
+                <Box
+                  key={`gallery-${image}-${index}`}
+                  component="button"
+                  type="button"
+                  aria-label={`Show gallery image ${index + 1}`}
+                  aria-pressed={index === activeImageIndex}
+                  onClick={() => setImageSelection({ id, index })}
+                  sx={{
+                    height: 72,
+                    p: 0.5,
+                    overflow: "hidden",
+                    border: "2px solid",
+                    borderColor:
+                      index === activeImageIndex ? "primary.main" : "#e5e7eb",
+                    borderRadius: 1.5,
+                    bgcolor: "white",
+                    cursor: "pointer",
+                  }}
+                >
+                  <img
+                    src={image}
+                    alt=""
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      borderRadius: 4,
+                    }}
+                  />
+                </Box>
+              ))}
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
       <div
         data-rich-content
         style={{ marginTop: 32, lineHeight: 2, color: "#4B5563" }}
@@ -306,7 +533,17 @@ function BlogDetail() {
           {error}
         </Alert>
       )}
-      <Box sx={{ mt: 4, display: "flex", alignItems: "center", gap: 1.5, borderTop: "1px solid #e5e7eb", borderBottom: "1px solid #e5e7eb", py: 2 }}>
+      <Box
+        sx={{
+          mt: 4,
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5,
+          borderTop: "1px solid #e5e7eb",
+          borderBottom: "1px solid #e5e7eb",
+          py: 2,
+        }}
+      >
         <Button
           onClick={toggleLike}
           startIcon={blog.likedByMe ? <FavoriteIcon /> : <FavoriteBorderIcon />}
@@ -319,17 +556,31 @@ function BlogDetail() {
         </Button>
         <Typography variant="body2" sx={{ color: "#4B5563" }}>
           {comments.length} {comments.length === 1 ? "Comment" : "Comments"}
-        </Typography></Box><Box component="section" sx={{ mt: 4 }}><Typography variant="h4" sx={{ fontSize: "2rem", fontWeight: 700, color: "#111827" }}>Comments</Typography><Box sx={{ mt: 2, display: "flex", gap: 1 }}>
+        </Typography>
+      </Box>
+      <Box component="section" sx={{ mt: 4 }}>
+        <Typography
+          variant="h4"
+          sx={{ fontSize: "2rem", fontWeight: 700, color: "#111827" }}
+        >
+          Comments
+        </Typography>
+        <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
           <TextField
             fullWidth
             size="small"
             value={commentText}
+            error={Boolean(commentError)}
+            helperText={commentError}
             onChange={(event) => {
               setCommentText(event.target.value);
+              setCommentError("");
               setError("");
             }}
             placeholder={
-              isAuthenticated ? "Join the conversation..." : "Write a comment..."
+              isAuthenticated
+                ? "Join the conversation..."
+                : "Write a comment..."
             }
           />
           <IconButton
@@ -345,7 +596,15 @@ function BlogDetail() {
           <button
             type="button"
             onClick={requireLogin}
-            style={{ marginTop: 8, fontSize: "0.875rem", fontWeight: 600, color: "#2563EB", background: "none", border: 0, padding: 0 }}
+            style={{
+              marginTop: 8,
+              fontSize: "0.875rem",
+              fontWeight: 600,
+              color: "#2563EB",
+              background: "none",
+              border: 0,
+              padding: 0,
+            }}
           >
             Log in to join the conversation
           </button>
@@ -370,11 +629,14 @@ function BlogDetail() {
               />
             ))
           ) : (
-            <Typography sx={{ mt: 2.5, fontSize: "0.875rem", color: "#4B5563" }}>
+            <Typography
+              sx={{ mt: 2.5, fontSize: "0.875rem", color: "#4B5563" }}
+            >
               No comments yet. Start the conversation.
             </Typography>
           )}
-        </Box></Box>
+        </Box>
+      </Box>
     </Box>
   );
 }
