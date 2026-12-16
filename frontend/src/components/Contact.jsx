@@ -2,21 +2,31 @@ import { useState } from "react";
 import { Alert, Box, Button, TextField, Typography } from "@mui/material";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import { useAuth } from "../context/AuthContext";
 
 const emptyForm = { name: "", email: "", message: "" };
 
 function Contact() {
   const [form, setForm] = useState(emptyForm);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const { isAuthenticated } = useAuth();
 
   const change = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
     setSent(false);
+    setError("");
   };
 
   const submit = (event) => {
     event.preventDefault();
+    if (!isAuthenticated) {
+      setError("Please log in before submitting your message.");
+      return;
+    }
+
+    setError("");
     setSent(true);
     const subject = encodeURIComponent(`Message from ${form.name}`);
     const body = encodeURIComponent(
@@ -46,6 +56,11 @@ function Contact() {
           onSubmit={submit}
           style={{ border: "1px solid #e5e7eb", borderRadius: 12, background: "white", padding: "clamp(20px, 4vw, 28px)" }}
         >
+          {error && (
+            <Alert severity="error" sx={{ mb: 3 }}>
+              {error}
+            </Alert>
+          )}
           {sent && (
             <Alert severity="success" sx={{ mb: 3 }}>
               Your message has been sent. Thank you!
